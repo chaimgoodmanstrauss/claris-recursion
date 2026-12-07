@@ -3,13 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Square Squash">
 <title>Square Squash</title>
 <style>
   :root { --surface:#fff; --bg:#f7f7f8; --border:#e5e7eb; --border-strong:#d1d5db; --text-muted:#6b7280; --text:#16181d; --accent:#4f46e5; }
   html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; }
   body { position:fixed; inset:0; font:14.5px/1.35 system-ui, -apple-system, sans-serif; color:var(--text); background:#2a2a2e;
          display:flex; -webkit-text-size-adjust:100%; }
-  #stage { flex:1; display:grid; place-items:center; min-width:0; }
+  #stage { flex:1; display:grid; place-items:center; min-width:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #wrap { position:relative; touch-action:none; }
   #wrap canvas { position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   #art { image-rendering:pixelated; }
@@ -22,7 +26,8 @@
   #ov.show { opacity:.8; }
   #bwrap { position:relative; }
   #bov { position:absolute; inset:0; width:100%; height:100%; }
-  #panel { width:270px; flex:none; background:var(--surface); padding:16px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto;
+  #panel { width:270px; flex:none; background:var(--surface); padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 16px; overflow-y:auto;
+           touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
            box-sizing:border-box; border-left:1px solid var(--border); }
   h1 { font-size:19px; margin:0 0 14px; font-weight:600; }
   h2 { font-size:13.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:18px 0 8px; font-weight:600; }
