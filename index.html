@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Projective Rep-tile</title>
+<style>
+  :root { --surface:#fff; --bg:#f7f7f8; --border:#e5e7eb; --border-strong:#d1d5db; --text-muted:#6b7280; --text:#16181d; --accent:#4f46e5; }
+  html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; }
+  body { position:fixed; inset:0; font:14.5px/1.35 system-ui, -apple-system, sans-serif; color:var(--text); background:#2a2a2e;
+         display:flex; -webkit-text-size-adjust:100%; }
+  #stage { flex:1; display:grid; place-items:center; min-width:0; }
+  #wrap { position:relative; touch-action:none; }
+  #wrap canvas { position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #art { image-rendering:pixelated; }
+  #ov { opacity:.5; }
+  #panel { width:270px; flex:none; background:var(--surface); padding:16px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto;
+           box-sizing:border-box; border-left:1px solid var(--border); }
+  h1 { font-size:19px; margin:0 0 14px; font-weight:600; }
+  h2 { font-size:13.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:18px 0 8px; font-weight:600; }
+  .seg { display:flex; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden; }
+  .seg button { flex:1; border:0; background:var(--surface); padding:6px 0; font:inherit; color:var(--text-muted); cursor:pointer; }
+  .seg button + button { border-left:1px solid var(--border-strong); }
+  .seg button.on { background:var(--accent); color:#fff; }
+  #base { width:100%; aspect-ratio:1; display:block; margin-top:10px; border:1px solid var(--border-strong); box-sizing:border-box;
+          touch-action:none; cursor:crosshair; }
+  #pal { display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; margin-top:10px; }
+  #pal div { aspect-ratio:1; cursor:pointer; border-radius:3px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.15); }
+  #pal div.on { outline:2px solid var(--accent); outline-offset:1px; position:relative; z-index:1; }
+  label.row { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13.5px; }
+  input[type=range] { flex:1; }
+  .btn { margin-top:14px; width:100%; padding:7px 0; font:inherit; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
+  .btn:hover { background:var(--bg); }
+  select { width:100%; font:inherit; padding:4px; }
+  .val { min-width:1.5em; text-align:right; font-variant-numeric:tabular-nums; }
+  #tip { position:fixed; z-index:50; pointer-events:none; background:rgba(255,255,255,.96); border:1px solid #d1d5db; border-radius:5px;
+         color:#6b7280; font-size:14.5px; padding:5px 9px; line-height:1.35; max-width:250px; box-shadow:0 2px 8px rgba(0,0,0,.08);
+         opacity:0; transition:opacity .12s; }
+  #tip.show { opacity:1; }
+  @media (pointer: coarse) { #tip { display:none; } }
+  @media (max-width: 700px) { body { flex-direction:column; } #panel { width:100%; height:45%; border-left:0; border-top:1px solid var(--border); } }
+</style>
+</head>
+<body>
+<div id="stage"><div id="wrap"><canvas id="art"></canvas><canvas id="ov"></canvas></div></div>
+<div id="panel">
+  <h1>Projective Rep-tile</h1>
+  <h2>Base field</h2>
+  <div class="seg" id="kind"><button data-k="radial" class="on">Radial</button><button data-k="linear">Linear</button></div>
+  <canvas id="base" width="240" height="240" aria-label="Base gradient: drag to set"></canvas>
+  <div id="pal" aria-label="Colour"></div>
+  <label class="row"><input type="checkbox" id="frame" checked> Frame</label>
+  <h2>Recursion</h2>
+  <div class="seg" id="mapk" style="margin-bottom:10px"><button data-m="bilinear" class="on">Bilinear</button><button data-m="projective">Projective</button></div>
+  <select id="preset" aria-label="Subdivision">
+    <option value="ring">Ring (5)</option>
+    <option value="grid">2 × 2 (4)</option>
+    <option value="fan">Fan (3)</option>
+    <option value="tunnel">Tunnel (1)</option>
+  </select>
+  <label class="row">Depth <input type="range" id="depth" min="0" max="10" value="4"><span class="val" id="depthv">4</span></label>
+  <label class="row"><input type="checkbox" id="mesh" checked> Show mesh</label>
+  <button id="save" class="btn">Save</button>
+</div>
+<div id="tip"></div>
+<script>
+'use strict';
+const N = 900;                                   // working resolution (pixels per side)
+const art = document.getElementById('art'), ov = document.getElementById('ov'), wrap = document.getElementById('wrap');
+const actx = art.getContext('2d'), octx = ov.getContext('2d');
+art.width = art.height = N;
+const img = actx.createImageData(N, N), out32 = new Uint32Array(img.data.buffer);
+
+// ---- state ----
+const S = { kind:'radial', p0:[0.5,0.5], p1:[1,1], color:null, frame:true, depth:4, mesh:true, map:'bilinear' };
+
+// ---- palette: 8 colours (each times the grayscale byte) ----
+const PAL = [[255,255,255],[255,0,0],[255,128,0],[255,255,0],[0,204,51],[0,255,255],[0,0,255],[255,0,255]];
+S.color = 4;                                     // green, near the site weave
+const LUT = new Uint32Array(256);
+function buildLUT() {
+  const [r,g,b] = PAL[S.color];
+  for (let i = 0; i < 256; i++) LUT[i] = (255<<24) | (Math.round(b*i/255)<<16) | (Math.round(g*i/255)<<8) | Math.round(r*i/255);
+}
+
+// ---- base field: grayscale byte image ----
+let base = new Uint8Array(N*N);
+function buildBase() {
+  const [x0,y0] = S.p0, [x1,y1] = S.p1, dx = x1-x0, dy = y1-y0, L2 = dx*dx+dy*dy || 1e-9, R = Math.sqrt(L2);
+  const fw = S.frame ? Math.max(2, Math.round(N/256)) : 0;
+  for (let j = 0; j < N; j++) {
+    const y = (j+.5)/N;
+    for (let i = 0; i < N; i++) {
+      const x = (i+.5)/N;
+      let t = S.kind === 'radial' ? Math.hypot(x-x0, y-y0)/R : ((x-x0)*dx + (y-y0)*dy)/L2;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      base[j*N+i] = (i < fw || j < fw || i >= N-fw || j >= N-fw) ? 0 : Math.round(255*(1-t));
+    }
+  }
+}
+
+// ---- mesh: vertices + quads (TL,TR,BR,BL), each quad has a dihedral orientation ----
+let V = [], Q = [];                              // V: {x,y,c} c = 'fixed'|'x'|'y'|'free'; Q: {v:[a,b,c,d], rot, flip}
+function setMesh(verts, quads, free) {
+  V = verts.map(([x,y]) => ({ x, y, c: free ? 'free' :
+        (x===0||x===1) && (y===0||y===1) ? 'fixed' : (x===0||x===1) ? 'y' : (y===0||y===1) ? 'x' : 'free' }));
+  Q = quads.map(([v,rot]) => ({ v, rot: rot||0, flip:false }));
+}
+function preset(name, jiggle = true) {
+  if (name === 'ring') {                        // four trapezoids around a centre quad (conforming)
+    setMesh([[0,0],[1,0],[1,1],[0,1],[.3,.3],[.7,.3],[.7,.7],[.3,.7]],
+      [[[0,1,5,4],0],[[1,2,6,5],1],[[2,3,7,6],2],[[3,0,4,7],3],[[4,5,6,7],0]]);
+    if (jiggle) { Object.assign(V[4],{x:.24,y:.36}); Object.assign(V[5],{x:.64,y:.24}); Object.assign(V[6],{x:.76,y:.64}); Object.assign(V[7],{x:.36,y:.76}); }
+  } else if (name === 'grid') {
+    setMesh([[0,0],[.5,0],[1,0],[0,.5],[.5,.5],[1,.5],[0,1],[.5,1],[1,1]],
+      [[[0,1,4,3],0],[[1,2,5,4],1],[[4,5,8,7],2],[[3,4,7,6],3]]);
+    if (jiggle) { Object.assign(V[4],{x:.58,y:.43}); V[1].x = .44; V[5].y = .56; }
+  } else if (name === 'fan') {                  // three quads meeting at one interior point
+    setMesh([[0,0],[1,0],[1,1],[0,1],[.5,0],[1,.55],[.55,.5]],
+      [[[0,4,6,3],0],[[4,1,5,6],1],[[6,5,2,3],2]]);
+    if (jiggle) { Object.assign(V[6],{x:.62,y:.38}); V[4].x = .42; }
+  } else {                                       // tunnel: one free quad inside the square
+    setMesh([[.12,.10],[.9,.14],[.86,.88],[.1,.9]], [[[0,1,2,3],0]], true);
+  }
+}
+
+// ---- lookup: for each pixel, the source pixel in the previous level (-1 = outside every quad: keep base) ----
+const src = new Int32Array(N*N);
+const cross = (ax,ay,bx,by) => ax*by - ay*bx;
+function invBilinear(px,py, a,b,c,d) {           // returns [u,v] or null
+  const ex=b.x-a.x, ey=b.y-a.y, fx=d.x-a.x, fy=d.y-a.y, gx=a.x-b.x+c.x-d.x, gy=a.y-b.y+c.y-d.y, hx=px-a.x, hy=py-a.y;
+  const k2 = cross(gx,gy,fx,fy), k1 = cross(ex,ey,fx,fy) + cross(hx,hy,gx,gy), k0 = cross(hx,hy,ex,ey);
+  const uOf = v => { const dx = ex+gx*v, dy = ey+gy*v; return Math.abs(dx) > Math.abs(dy) ? (hx-fx*v)/dx : (hy-fy*v)/dy; };
+  const E = 1e-9, ok = (u,v) => u >= -E && u <= 1+E && v >= -E && v <= 1+E;
+  if (Math.abs(k2) < 1e-12) { if (Math.abs(k1) < 1e-12) return null; const v = -k0/k1, u = uOf(v); return ok(u,v) ? [u,v] : null; }
+  let w = k1*k1 - 4*k0*k2; if (w < 0) return null; w = Math.sqrt(w);
+  let v = (-k1 - w)/(2*k2), u = uOf(v); if (ok(u,v)) return [u,v];
+  v = (-k1 + w)/(2*k2); u = uOf(v); return ok(u,v) ? [u,v] : null;
+}
+function homInverse(a,b,c,d) {                   // inverse of the projective map unit square -> quad (a,b,c,d) as a 3x3 row-major array
+  const sx = a.x-b.x+c.x-d.x, sy = a.y-b.y+c.y-d.y;
+  let g = 0, h = 0;
+  if (Math.abs(sx) > 1e-12 || Math.abs(sy) > 1e-12) {
+    const dx1 = b.x-c.x, dx2 = d.x-c.x, dy1 = b.y-c.y, dy2 = d.y-c.y, den = dx1*dy2 - dx2*dy1;
+    g = (sx*dy2 - dx2*sy)/den; h = (dx1*sy - sx*dy1)/den;
+  }
+  const A = b.x-a.x+g*b.x, B = d.x-a.x+h*d.x, C = a.x, D = b.y-a.y+g*b.y, E = d.y-a.y+h*d.y, F = a.y;
+  return [E-F*h, C*h-B, B*F-C*E,  F*g-D, A-C*g, C*D-A*F,  D*h-E*g, B*g-A*h, A*E-B*D];
+}
+function invProjective(px,py, m) {
+  const w = m[6]*px + m[7]*py + m[8]; if (Math.abs(w) < 1e-15) return null;
+  const u = (m[0]*px + m[1]*py + m[2])/w, v = (m[3]*px + m[4]*py + m[5])/w, E = 1e-9;
+  return u >= -E && u <= 1+E && v >= -E && v <= 1+E ? [u,v] : null;
+}
+function buildLookup() {
+  src.fill(-1);
+  for (const q of Q) {
+    const [a,b,c,d] = q.v.map(k => V[k]), M = S.map === 'projective' ? homInverse(a,b,c,d) : null;
+    const xs = [a.x,b.x,c.x,d.x], ys = [a.y,b.y,c.y,d.y];
+    const i0 = Math.max(0, Math.floor(Math.min(...xs)*N)), i1 = Math.min(N-1, Math.ceil(Math.max(...xs)*N));
+    const j0 = Math.max(0, Math.floor(Math.min(...ys)*N)), j1 = Math.min(N-1, Math.ceil(Math.max(...ys)*N));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j*N+i; if (src[k] >= 0) continue;
+      const uv = M ? invProjective((i+.5)/N, (j+.5)/N, M) : invBilinear((i+.5)/N, (j+.5)/N, a,b,c,d); if (!uv) continue;
+      let [u,v] = uv; if (q.flip) u = 1-u;
+      for (let r = 0; r < q.rot; r++) [u,v] = [v, 1-u];
+      const si = Math.min(N-1, Math.max(0, Math.floor(u*N))), sj = Math.min(N-1, Math.max(0, Math.floor(v*N)));
+      src[k] = sj*N+si;
+    }
+  }
+}
+
+// ---- iterate + colour ----
+let A = new Uint8Array(N*N), B = new Uint8Array(N*N);
+function render() {
+  A.set(base);
+  for (let n = 0; n < S.depth; n++) {
+    for (let k = 0; k < N*N; k++) { const s = src[k]; B[k] = s >= 0 ? A[s] : base[k]; }
+    [A,B] = [B,A];
+  }
+  for (let k = 0; k < N*N; k++) out32[k] = LUT[A[k]];
+  actx.putImageData(img, 0, 0);
+  drawOverlay();
+}
+
+// ---- overlay (mesh + handles) ----
+let px = 1;                                      // CSS px per unit-square
+const coarse = matchMedia('(pointer: coarse)').matches, HR = coarse ? 18 : 9;
+function layout() {
+  const st = document.getElementById('stage').getBoundingClientRect();
+  const s = Math.floor(Math.min(st.width, st.height) - 32);
+  wrap.style.width = wrap.style.height = s + 'px'; px = s;
+  const dpr = devicePixelRatio || 1; ov.width = ov.height = Math.round(s*dpr);
+  octx.setTransform(dpr,0,0,dpr,0,0); drawOverlay();
+}
+function drawOverlay() {
+  octx.clearRect(0,0,px,px); if (!S.mesh) return;
+  octx.lineWidth = 1.5; octx.strokeStyle = 'rgba(255,255,255,.85)'; octx.shadowColor = 'rgba(0,0,0,.6)'; octx.shadowBlur = 2;
+  for (const q of Q) {
+    const P = q.v.map(k => [V[k].x*px, V[k].y*px]);
+    octx.beginPath(); P.forEach(([x,y],i) => i ? octx.lineTo(x,y) : octx.moveTo(x,y)); octx.closePath(); octx.stroke();
+    // orientation mark: small "L" at the quad corner that receives the image's top-left corner
+    const k = cornerOf(q), [cx,cy] = P[k], [nx,ny] = P[(k+1)%4], [mx,my] = P[(k+3)%4];
+    const t = .18; octx.beginPath(); octx.moveTo(cx+(nx-cx)*t, cy+(ny-cy)*t); octx.lineTo(cx,cy); octx.lineTo(cx+(mx-cx)*t*.6, cy+(my-cy)*t*.6);
+    octx.lineWidth = 3; octx.stroke(); octx.lineWidth = 1.5;
+  }
+  octx.shadowBlur = 0;
+  for (const v of V) {
+    if (v.c === 'fixed') continue;
+    octx.beginPath(); octx.arc(v.x*px, v.y*px, coarse ? 8 : 5, 0, 7);
+    octx.fillStyle = '#fff'; octx.fill(); octx.strokeStyle = 'rgba(0,0,0,.6)'; octx.lineWidth = 1; octx.stroke();
+  }
+}
+function cornerOf(q) {                            // index (0..3) of the quad corner that shows the image's top-left
+  // image point (0,0) after inverse orientation -> quad (u,v)
+  let u = 0, v = 0;                              // forward map applied in lookup: (u,v)quad -> flip -> rot -> image; invert it
+  for (let r = 0; r < q.rot; r++) [u,v] = [1-v, u];
+  if (q.flip) u = 1-u;
+  return u < .5 ? (v < .5 ? 0 : 3) : (v < .5 ? 1 : 2);
+}
+
+// ---- interaction on the art ----
+let drag = null, rafPending = false;
+function schedule() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; buildLookup(); render(); }); }
+const local = e => { const r = ov.getBoundingClientRect(); return [(e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height]; };
+ov.addEventListener('pointerdown', e => {
+  const [x,y] = local(e); ov.setPointerCapture(e.pointerId);
+  let best = -1, bd = HR/px;
+  if (S.mesh) V.forEach((v,i) => { if (v.c === 'fixed') return; const d = Math.hypot(v.x-x, v.y-y); if (d < bd) { bd = d; best = i; } });
+  drag = { v: best, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey || e.altKey, x, y };
+});
+ov.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX-drag.x0, e.clientY-drag.y0) > 4) drag.moved = true;
+  if (drag.v < 0 || !drag.moved) return;
+  const [x,y] = local(e), v = V[drag.v], cl = t => Math.min(1, Math.max(0, t));
+  if (v.c !== 'y') v.x = cl(x); if (v.c !== 'x') v.y = cl(y);
+  schedule();
+});
+const endDrag = () => {
+  if (drag && !drag.moved && S.mesh) {            // click in a quad: rotate its copy 90°, shift/alt-click: mirror
+    const q = Q.find(q => { const [a,b,c,d] = q.v.map(k => V[k]); return invBilinear(drag.x, drag.y, a,b,c,d); });
+    if (q) { if (drag.shift) q.flip = !q.flip; else q.rot = (q.rot+1) % 4; schedule(); }
+  }
+  drag = null;
+};
+ov.addEventListener('pointerup', endDrag); ov.addEventListener('pointercancel', () => { drag = null; });
+['touchstart','touchmove'].forEach(t => ov.addEventListener(t, e => e.preventDefault(), { passive:false }));
+ov.addEventListener('contextmenu', e => e.preventDefault());
+
+// ---- base-field editor (drag start -> end) ----
+const bc = document.getElementById('base'), bctx = bc.getContext('2d');
+function drawBase() {
+  const M = bc.width, id = bctx.createImageData(M, M), o = new Uint32Array(id.data.buffer);
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) o[j*M+i] = LUT[base[Math.floor(j*N/M)*N + Math.floor(i*N/M)]];
+  bctx.putImageData(id, 0, 0);
+  const [x0,y0] = S.p0.map(t => t*M), [x1,y1] = S.p1.map(t => t*M);
+  bctx.strokeStyle = '#fff'; bctx.lineWidth = 1.5; bctx.setLineDash([4,3]);
+  bctx.beginPath(); bctx.moveTo(x0,y0); bctx.lineTo(x1,y1); bctx.stroke(); bctx.setLineDash([]);
+  for (const [x,y] of [[x0,y0],[x1,y1]]) { bctx.beginPath(); bctx.arc(x,y,4,0,7); bctx.fillStyle = '#fff'; bctx.fill(); }
+}
+let bdrag = null;
+const blocal = e => { const r = bc.getBoundingClientRect(); return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]; };
+bc.addEventListener('pointerdown', e => {
+  bc.setPointerCapture(e.pointerId); const p = blocal(e);
+  const d0 = Math.hypot(p[0]-S.p0[0], p[1]-S.p0[1]), d1 = Math.hypot(p[0]-S.p1[0], p[1]-S.p1[1]);
+  if (d1 < .06) bdrag = 'p1'; else if (d0 < .06) bdrag = 'p0'; else { S.p0 = p; S.p1 = p.slice(); bdrag = 'p1'; }
+});
+let baseRaf = false;
+bc.addEventListener('pointermove', e => {
+  if (!bdrag) return; S[bdrag] = blocal(e);
+  if (!baseRaf) { baseRaf = true; requestAnimationFrame(() => { baseRaf = false; buildBase(); drawBase(); render(); }); }
+});
+bc.addEventListener('pointerup', () => { bdrag = null; });
+['touchstart','touchmove'].forEach(t => bc.addEventListener(t, e => e.preventDefault(), { passive:false }));
+
+// ---- controls ----
+document.querySelectorAll('#kind button').forEach(b => b.onclick = () => {
+  S.kind = b.dataset.k; document.querySelectorAll('#kind button').forEach(x => x.classList.toggle('on', x === b));
+  if (S.kind === 'linear' && S.p0[0] === .5 && S.p0[1] === .5) { S.p0 = [0,0]; S.p1 = [1,1]; }
+  buildBase(); drawBase(); render(); b.blur();
+});
+document.querySelectorAll('#mapk button').forEach(b => b.onclick = () => {
+  S.map = b.dataset.m; document.querySelectorAll('#mapk button').forEach(x => x.classList.toggle('on', x === b));
+  buildLookup(); render(); b.blur();
+});
+const pal = document.getElementById('pal');
+PAL.forEach(([r,g,b], i) => {
+  const d = document.createElement('div'); d.style.background = `rgb(${r},${g},${b})`;
+  d.onclick = () => { S.color = i; pal.querySelector('.on')?.classList.remove('on'); d.classList.add('on'); buildLUT(); drawBase(); render(); };
+  d.dataset.tip = `#${[r,g,b].map(c => c.toString(16).padStart(2,'0')).join('').toUpperCase()}`;
+  if (i === S.color) d.classList.add('on');
+  pal.appendChild(d);
+});
+document.getElementById('frame').onchange = e => { S.frame = e.target.checked; buildBase(); drawBase(); render(); };
+document.getElementById('preset').onchange = e => { preset(e.target.value); buildLookup(); render(); e.target.blur(); };
+const depth = document.getElementById('depth');
+depth.oninput = () => { S.depth = +depth.value; document.getElementById('depthv').textContent = depth.value; render(); };
+document.getElementById('save').onclick = e => {      // full-resolution PNG of the art (no mesh)
+  art.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = 'projective-rep-tile.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, 'image/png');
+  e.target.blur();
+};
+document.getElementById('mesh').onchange = e => { S.mesh = e.target.checked; drawOverlay(); };
+
+// ---- hover tip (palette swatches only: shows the colour value) ----
+const tip = document.getElementById('tip'); let tipT = null, lastTouch = 0;
+addEventListener('touchstart', () => { lastTouch = Date.now(); }, { passive:true, capture:true });
+pal.addEventListener('mouseover', e => {
+  const t = e.target.dataset.tip; if (!t || Date.now()-lastTouch < 1500) return;
+  clearTimeout(tipT); tipT = setTimeout(() => { tip.textContent = t; tip.style.left = (e.clientX+12)+'px'; tip.style.top = (e.clientY+16)+'px'; tip.classList.add('show'); }, 2000);
+});
+pal.addEventListener('mouseout', () => { clearTimeout(tipT); tip.classList.remove('show'); });
+pal.addEventListener('mousedown', () => { clearTimeout(tipT); tip.classList.remove('show'); });
+
+// ---- go ----
+buildLUT(); preset('ring'); buildBase(); buildLookup(); drawBase(); layout(); render();
+addEventListener('resize', layout);
+</script>
+</body>
+</html>
