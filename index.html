@@ -31,7 +31,11 @@
   input[type=range] { flex:1; }
   .btn { margin-top:14px; width:100%; padding:7px 0; font:inherit; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
   .btn:hover { background:var(--bg); }
-  select { width:100%; font:inherit; padding:4px; }
+  #rules { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+  #rules button { aspect-ratio:1; padding:4px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); cursor:pointer; color:var(--text-muted); display:grid; }
+  #rules button:hover { background:var(--bg); color:var(--text); }
+  #rules button.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); color:var(--accent); }
+  #rules svg { width:100%; height:100%; display:block; }
   .val { min-width:1.5em; text-align:right; font-variant-numeric:tabular-nums; }
   #tip { position:fixed; z-index:50; pointer-events:none; background:rgba(255,255,255,.96); border:1px solid #d1d5db; border-radius:5px;
          color:#6b7280; font-size:14.5px; padding:5px 9px; line-height:1.35; max-width:250px; box-shadow:0 2px 8px rgba(0,0,0,.08);
@@ -52,12 +56,7 @@
   <label class="row"><input type="checkbox" id="frame" checked> Frame</label>
   <h2>Recursion</h2>
   <div class="seg" id="mapk" style="margin-bottom:10px"><button data-m="bilinear" class="on">Bilinear</button><button data-m="projective">Projective</button></div>
-  <select id="preset" aria-label="Subdivision">
-    <option value="ring">Ring (5)</option>
-    <option value="grid">2 × 2 (4)</option>
-    <option value="fan">Fan (3)</option>
-    <option value="tunnel">Tunnel (1)</option>
-  </select>
+  <div id="rules"></div>
   <label class="row">Depth <input type="range" id="depth" min="0" max="10" value="4"><span class="val" id="depthv">4</span></label>
   <label class="row"><input type="checkbox" id="mesh" checked> Show mesh</label>
   <button id="save" class="btn">Save</button>
@@ -293,7 +292,28 @@ PAL.forEach(([r,g,b], i) => {
   pal.appendChild(d);
 });
 document.getElementById('frame').onchange = e => { S.frame = e.target.checked; buildBase(); drawBase(); render(); };
-document.getElementById('preset').onchange = e => { preset(e.target.value); buildLookup(); render(); e.target.blur(); };
+// rule buttons: each icon is drawn from that preset's own mesh (pieces + where each copy's top-left lands)
+const RULES = [['ring','Ring (5 pieces)'],['grid','2 × 2 (4 pieces)'],['fan','Fan (3 pieces)'],['tunnel','Tunnel (1 piece)']];
+const rulesEl = document.getElementById('rules');
+function ruleIcon(name) {
+  preset(name);
+  const P = k => `${(2+V[k].x*36).toFixed(2)},${(2+V[k].y*36).toFixed(2)}`;
+  let g = `<rect x="2" y="2" width="36" height="36" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1"/>`;
+  for (const q of Q) {
+    g += `<polygon points="${q.v.map(P).join(' ')}" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`;
+    const k = cornerOf(q), c = V[q.v[k]], n = V[q.v[(k+1)%4]], m = V[q.v[(k+3)%4]], t = .28;
+    const pt = (a,b,f) => `${(2+(a.x+(b.x-a.x)*f)*36).toFixed(2)},${(2+(a.y+(b.y-a.y)*f)*36).toFixed(2)}`;
+    g += `<polyline points="${pt(c,n,t)} ${pt(c,c,0)} ${pt(c,m,t*.6)}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">${g}</svg>`;
+}
+for (const [name, label] of RULES) {
+  const b = document.createElement('button'); b.dataset.rule = name; b.dataset.tip = label; b.setAttribute('aria-label', label);
+  b.innerHTML = ruleIcon(name);
+  b.onclick = () => { preset(name); buildLookup(); render(); rulesEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); b.blur(); };
+  rulesEl.appendChild(b);
+}
+rulesEl.firstChild.classList.add('on');
 const depth = document.getElementById('depth');
 depth.oninput = () => { S.depth = +depth.value; document.getElementById('depthv').textContent = depth.value; render(); };
 document.getElementById('save').onclick = e => {      // full-resolution PNG of the art (no mesh)
@@ -303,15 +323,16 @@ document.getElementById('save').onclick = e => {      // full-resolution PNG of 
 };
 document.getElementById('mesh').onchange = e => { S.mesh = e.target.checked; drawOverlay(); };
 
-// ---- hover tip (palette swatches only: shows the colour value) ----
+// ---- hover tip (palette swatches + rule buttons) ----
 const tip = document.getElementById('tip'); let tipT = null, lastTouch = 0;
 addEventListener('touchstart', () => { lastTouch = Date.now(); }, { passive:true, capture:true });
-pal.addEventListener('mouseover', e => {
-  const t = e.target.dataset.tip; if (!t || Date.now()-lastTouch < 1500) return;
+const tipHost = document.getElementById('panel');
+tipHost.addEventListener('mouseover', e => {
+  const el = e.target.closest('[data-tip]'), t = el?.dataset.tip; if (!t || Date.now()-lastTouch < 1500) return;
   clearTimeout(tipT); tipT = setTimeout(() => { tip.textContent = t; tip.style.left = (e.clientX+12)+'px'; tip.style.top = (e.clientY+16)+'px'; tip.classList.add('show'); }, 2000);
 });
-pal.addEventListener('mouseout', () => { clearTimeout(tipT); tip.classList.remove('show'); });
-pal.addEventListener('mousedown', () => { clearTimeout(tipT); tip.classList.remove('show'); });
+tipHost.addEventListener('mouseout', () => { clearTimeout(tipT); tip.classList.remove('show'); });
+tipHost.addEventListener('mousedown', () => { clearTimeout(tipT); tip.classList.remove('show'); });
 
 // ---- go ----
 buildLUT(); preset('ring'); buildBase(); buildLookup(); drawBase(); layout(); render();
