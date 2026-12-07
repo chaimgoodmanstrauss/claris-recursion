@@ -29,7 +29,8 @@
   #panel { width:270px; flex:none; background:var(--surface); padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) 16px; overflow-y:auto;
            touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
            box-sizing:border-box; border-left:1px solid var(--border); }
-  h1 { font-size:19px; margin:0 0 14px; font-weight:600; }
+  h1 { font-size:28.5px; line-height:1.15; margin:0 0 6px; font-weight:600; white-space:nowrap; }   /* 1.6× the old 19px, then ×0.95 (user, 2026-12-07) */
+  .sub { margin:0 0 22px; font-size:16.5px; font-style:italic; color:#6b7280; }   /* subtitle (user, 2026-12-07): close under the title, clear space before the controls */
   h2 { font-size:13.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:18px 0 8px; font-weight:600; }
   #base { width:100%; aspect-ratio:1; display:block; border:1px solid var(--border-strong); box-sizing:border-box;
           touch-action:none; cursor:crosshair; }
@@ -37,12 +38,14 @@
   #pal div { aspect-ratio:1; cursor:pointer; border-radius:3px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.15); }
   #pal div.on { outline:2px solid var(--accent); outline-offset:1px; position:relative; z-index:1; }
   label.row { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13.5px; }
-  #saverow { margin-top:18px; padding:8px; }      /* same inset as a plate, so the button matches the icon buttons */
-  #save { padding:7px; }
+  #saverow { margin-top:12px; padding:8px; }
+  #saverow .ib:disabled { opacity:.35; cursor:default; }      /* same inset as a plate, so the button matches the icon buttons */
+  #save, #load { padding:7px; }
   #mapk .ib { padding:2px; }
   /* plates: a shaded tray under each group of controls */
   .plate { background:#eef0f3; border:1px solid var(--border); border-radius:10px; padding:7px; box-shadow:inset 0 1px 2px rgba(0,0,0,.06); }
-  .plate + .plate, .plate + #bwrap, #bwrap + .plate { margin-top:18px; }
+  .plate + .plate, .plate + #bwrap, #bwrap + .plate { margin-top:12px; }
+
   .icons { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
   .ib { aspect-ratio:1; padding:4px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); cursor:pointer; color:var(--text-muted); display:grid; }
   .ib:hover { background:var(--bg); color:var(--text); }
@@ -51,10 +54,10 @@
   /* depth: beads on a string */
   #beads { position:relative; display:flex; justify-content:space-between; align-items:center; height:26px; padding:0 4px; cursor:pointer; touch-action:none; }
   #beads::before { content:""; position:absolute; left:6px; right:6px; top:50%; height:2px; margin-top:-1px; background:#b8bcc6; border-radius:1px; }
-  #beads i { position:relative; width:12px; height:12px; border-radius:50%; background:var(--surface); border:1.5px solid #9aa0ab; box-sizing:border-box; transition:transform .1s; }
+  #beads i { position:relative; width:var(--bd,12px); height:var(--bd,12px); flex:none; border-radius:50%; background:var(--surface); border:1.5px solid #9aa0ab; box-sizing:border-box; transition:transform .1s; }
   #beads i.in { background:var(--accent); border-color:var(--accent); }
   #beads i.cur { transform:scale(1.45); box-shadow:0 1px 3px rgba(0,0,0,.3); }
-  @media (pointer: coarse) { #beads { height:36px; } #beads i { width:16px; height:16px; } }
+  @media (pointer: coarse) { #beads { height:36px; } #beads i { width:var(--bd,16px); height:var(--bd,16px); } }
   #tip { position:fixed; z-index:50; pointer-events:none; background:rgba(255,255,255,.96); border:1px solid #d1d5db; border-radius:5px;
          color:#6b7280; font-size:14.5px; padding:5px 9px; line-height:1.35; max-width:250px; box-shadow:0 2px 8px rgba(0,0,0,.08);
          opacity:0; transition:opacity .12s; }
@@ -65,16 +68,17 @@
 </head>
 <body>
 <div id="stage"><div id="wrap"><canvas id="art"></canvas><canvas id="fx"></canvas><canvas id="ov"></canvas></div></div>
-<div id="panel">
+<div id="panel"><div id="pin">
   <h1>Square Squash</h1>
-  <div class="plate icons" id="kind"><button class="ib on" data-k="radial" data-tip="Radial gradient" aria-label="Radial gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="gR" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs><rect x="4" y="4" width="32" height="32" rx="2" fill="url(#gR)" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="ib" data-k="cone" data-tip="Lit cone" aria-label="Lit cone"></button><button class="ib" data-k="linear" data-tip="Linear gradient" aria-label="Linear gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></linearGradient></defs><rect x="4" y="4" width="32" height="32" rx="2" fill="url(#gL)" stroke="currentColor" stroke-width="1.2"/></svg></button></div>
+  <p class="sub">drawn in Clarisworks, 1995</p>
+  <div class="plate icons" id="kind"><button class="ib on" data-k="radial" data-tip="Radial gradient" aria-label="Radial gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="gR" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs><rect x="4" y="4" width="32" height="32" rx="2" fill="url(#gR)" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="ib" data-k="cone" data-tip="Lit cone" aria-label="Lit cone"></button><button class="ib" data-k="shiny" data-tip="Shiny cone" aria-label="Shiny cone"></button><button class="ib" data-k="linear" data-tip="Linear gradient" aria-label="Linear gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></linearGradient></defs><rect x="4" y="4" width="32" height="32" rx="2" fill="url(#gL)" stroke="currentColor" stroke-width="1.2"/></svg></button></div>
   <div id="bwrap"><canvas id="base" width="240" height="240" aria-label="Base gradient: drag to set"></canvas><canvas id="bov" width="240" height="240"></canvas></div>
   <div class="plate"><div id="pal" aria-label="Color"></div></div>
   <div class="plate icons" id="mapk"><button class="ib on" data-m="bilinear" data-tip="Use bilinear maps: only the grid lines stay straight" aria-label="Bilinear"></button><button class="ib" data-m="projective" data-tip="Use projective maps: every line stays straight" aria-label="Projective"></button></div>
   <div class="plate icons" id="rules"></div>
   <div class="plate"><div id="beads" role="slider" aria-label="Depth" aria-valuemin="0" aria-valuemax="6" aria-valuenow="4" tabindex="0" data-tip="Depth"></div></div>
-  <div class="icons" id="saverow"><button id="save" class="ib" aria-label="Save image (PNG)" data-tip="Save image (PNG)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button></div>
-</div>
+  <div class="icons" id="saverow"><button id="save" class="ib" aria-label="Save image (PNG)" data-tip="Save image (PNG)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button><button id="load" class="ib" aria-label="Load a saved image" data-tip="Load a saved Square Squash PNG and its settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button><button id="undo" class="ib" aria-label="Undo" data-tip="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ib" aria-label="Redo" data-tip="Redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><input type="file" id="loadfile" hidden></div>
+</div></div>
 <div id="tip"></div>
 <script>
 'use strict';
@@ -86,7 +90,7 @@ art.width = art.height = N;
 const img = actx.createImageData(N, N), out32 = new Uint32Array(img.data.buffer);
 
 // ---- state ----
-const S = { kind:'radial', p0:[0.2,0.7], p1:[1,1], color:null, depth:2, mesh:true, map:'bilinear' };
+const S = { rule:'ring', kind:'radial', p0:[0.2,0.7], p1:[1,1], color:null, depth:2, mesh:true, map:'bilinear' };
 
 // ---- palette: 8 colors (each times the grayscale byte) ----
 const PAL = [[255,255,255],[255,0,0],[255,128,0],[255,255,0],[0,204,51],[0,255,255],[0,0,255],[255,0,255]];
@@ -107,6 +111,15 @@ function coneShade(rx, ry, R, lx, ly, lz) {
   const lam = Math.max(0, c*sb*lx + sn*sb*ly + cb*lz);    // outward-up surface normal . light
   return Math.round(255*(AMBIENT + (1-AMBIENT)*lam));
 }
+// shiny cone, modelled on the user's 1990s ClarisWorks picture (2026-12-07): a polished cone seen from above reflects a
+// bright sky on one side and dark ground on the other, so around the tip a sharp white streak (toward the light) and a
+// sharp black one about 130 degrees round from it sit in an otherwise mid-gray, with a soft light fade on the far side of the white.
+function shinyShade(rx, ry, la) {
+  const w = x => Math.atan2(Math.sin(x), Math.cos(x)), g = (x, s) => { x = w(x); return Math.exp(-(x/s)*(x/s)); };
+  const p = Math.atan2(ry, rx) - la;                                        // 0 = facing the light
+  const v = .50 + .48*g(p, .30) + .20*g(p + .9, .9) - .48*g(p - 2.2, .42) - .16*g(p - 1.3, .8) + .06*g(p - 3.6, .8);
+  return Math.round(255*Math.max(0, Math.min(1, v)));
+}
 function buildBase() {
   const la = Math.atan2(S.p1[1]-S.p0[1], S.p1[0]-S.p0[0]);                     // light comes from the handle's side
   const lx = Math.cos(la)*Math.cos(CONE_ELEV), ly = Math.sin(la)*Math.cos(CONE_ELEV), lz = Math.sin(CONE_ELEV);
@@ -118,6 +131,7 @@ function buildBase() {
     for (let i = 0; i < N; i++) {
       const x = (i+.5)/N;
       if (S.kind === 'cone') { base[j*N+i] = coneShade(x-x0, y-y0, R, lx, ly, lz); continue; }
+      if (S.kind === 'shiny') { base[j*N+i] = shinyShade(x-x0, y-y0, la); continue; }
       let t = S.kind === 'linear' ? ((x-x0)*dx + (y-y0)*dy)/L2 : Math.hypot(x-x0, y-y0)/R;
       t = t < 0 ? 0 : t > 1 ? 1 : t;
       base[j*N+i] = Math.round(255*(1-t));
@@ -148,10 +162,13 @@ function preset(name, jiggle = true) {
   } else {                                       // tunnel: one free quad inside the square
     setMesh([[.12,.10],[.9,.14],[.86,.88],[.1,.9]], [[[0,1,2,3],0]], true);
   }
-  // default: no rotation, as far as the shape allows. Start each piece's corner list at its top-left-most corner
-  // (smallest x+y, keeping the clockwise order) so the image's top-left lands there, upright and unmirrored.
+  // default: no rotation, as far as the shape allows. Of the 4 cyclic corner orders (clockwise kept), pick the one whose
+  // top/bottom edges point most along +x and left/right edges most along +y, so every piece shows the image upright and
+  // unmirrored. (Smallest x+y failed for the ring's bottom trapezoid: the square's corner beat the piece's real top-left.)
   for (const q of Q) {
-    let k0 = 0; q.v.forEach((k, i) => { if (V[k].x + V[k].y < V[q.v[k0]].x + V[q.v[k0]].y - 1e-9) k0 = i; });
+    const score = i => { const [a,b,c,d] = [0,1,2,3].map(j => V[q.v[(i+j)%4]]);
+      return (b.x-a.x) + (c.x-d.x) + (d.y-a.y) + (c.y-b.y); };
+    let k0 = 0; for (let i = 1; i < 4; i++) if (score(i) > score(k0) + 1e-9) k0 = i;
     q.v = q.v.slice(k0).concat(q.v.slice(0, k0)); q.rot = 0; q.flip = false;
   }
 }
@@ -220,7 +237,7 @@ let px = 1;                                      // CSS px per unit-square
 const coarse = matchMedia('(pointer: coarse)').matches, HR = coarse ? 18 : 9;
 function layout() {
   const st = document.getElementById('stage').getBoundingClientRect();
-  const s = Math.floor(Math.min(st.width, st.height) - 32);
+  const s = Math.floor(Math.min(st.width - 32, st.height - 60));   // ~30px above and below (user, 2026-12-07; was 16)
   wrap.style.width = wrap.style.height = s + 'px'; px = s;
   const dpr = devicePixelRatio || 1; ov.width = ov.height = fx.width = fx.height = Math.round(s*dpr); fctx.setTransform(dpr,0,0,dpr,0,0);
   octx.setTransform(dpr,0,0,dpr,0,0); drawOverlay();
@@ -241,7 +258,7 @@ function drawOverlay() {
   fctx.clearRect(0,0,px,px);
   if (hoverQ >= 0 && !drag && Q[hoverQ]) faceGlyph(Q[hoverQ]);
 }
-// hover hint: a rotate glyph (or, with Shift/Alt held, a mirror glyph) at the center of the face under the mouse
+// hover hint: tint the face under the mouse; with Shift/Alt held, a mirror glyph at its center
 let hoverQ = -1, hoverMirror = false;
 const ROT_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#000" stroke-width="4"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 3v5h-5"/></g><g stroke="#fff" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 3v5h-5"/></g></svg>')}") 12 12, pointer`;
 function faceGlyph(q) {
@@ -249,19 +266,14 @@ function faceGlyph(q) {
   fctx.beginPath(); q.v.forEach((k, i) => i ? fctx.lineTo(V[k].x*px, V[k].y*px) : fctx.moveTo(V[k].x*px, V[k].y*px)); fctx.closePath();
   fctx.fillStyle = 'rgba(255,255,255,.14)'; fctx.fill();                     // highlight the face under the mouse
   fctx.strokeStyle = 'rgba(255,255,255,.7)'; fctx.lineWidth = 1.25; fctx.stroke();
+  if (!hoverMirror) return;
   fctx.beginPath();
-  if (hoverMirror) {                              // mirror: double-headed arrow across a short axis
+  {                                               // mirror (Shift/Alt held): double-headed arrow across a short axis
     fctx.moveTo(cx-r, cy); fctx.lineTo(cx+r, cy);
     fctx.moveTo(cx-r+4, cy-4); fctx.lineTo(cx-r, cy); fctx.lineTo(cx-r+4, cy+4);
     fctx.moveTo(cx+r-4, cy-4); fctx.lineTo(cx+r, cy); fctx.lineTo(cx+r-4, cy+4);
     fctx.moveTo(cx, cy-r*.8); fctx.lineTo(cx, cy-3); fctx.moveTo(cx, cy+3); fctx.lineTo(cx, cy+r*.8);
-  } else {                                        // rotate: three-quarter circle with an arrowhead
-    const a0 = -Math.PI*.35, a1 = a0 + Math.PI*1.55, ex = cx + r*Math.cos(a1), ey = cy + r*Math.sin(a1);
-    fctx.arc(cx, cy, r, a0, a1);
-    const tx = -Math.sin(a1), ty = Math.cos(a1);  // tangent (direction of travel)
-    fctx.moveTo(ex + 5*(-tx*.6 + Math.cos(a1)*.8), ey + 5*(-ty*.6 + Math.sin(a1)*.8)); fctx.lineTo(ex, ey);
-    fctx.lineTo(ex + 5*(-tx*.6 - Math.cos(a1)*.8), ey + 5*(-ty*.6 - Math.sin(a1)*.8));
-  }
+  }                                               // no rotate glyph (user, 2026-12-07): the rotate cursor is the cue
   fctx.lineCap = 'round'; fctx.lineJoin = 'round';
   fctx.strokeStyle = 'rgba(0,0,0,.75)'; fctx.lineWidth = 4; fctx.stroke();
   fctx.strokeStyle = '#fff'; fctx.lineWidth = 1.75; fctx.stroke();
@@ -439,6 +451,13 @@ document.querySelectorAll('#mapk button').forEach(b => b.onclick = () => {
   }
   g += '</g><rect x="4" y="4" width="32" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/>';
   document.querySelector('#kind [data-k="cone"]').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${g}</svg>`;
+  let h = '<clipPath id="cs"><rect x="4" y="4" width="32" height="32" rx="2"/></clipPath><g clip-path="url(#cs)">', K2 = 96;
+  for (let k = 0; k < K2; k++) {
+    const a0 = 2*Math.PI*k/K2, a1 = 2*Math.PI*(k+1)/K2, am = (a0+a1)/2, v = shinyShade(Math.cos(am), Math.sin(am), la);
+    h += `<path d="M20 20L${20+30*Math.cos(a0)} ${20+30*Math.sin(a0)}L${20+30*Math.cos(a1)} ${20+30*Math.sin(a1)}Z" fill="rgb(${v},${v},${v})" stroke="rgb(${v},${v},${v})" stroke-width=".4"/>`;
+  }
+  h += '</g><rect x="4" y="4" width="32" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/>';
+  document.querySelector('#kind [data-k="shiny"]').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${h}</svg>`;
 })();
 (function mapIcons() {
   const a = {x:1.5,y:1.5}, b = {x:38.5,y:12.5}, c = {x:38.5,y:26.5}, d = {x:1.5,y:38.5};
@@ -452,7 +471,7 @@ document.querySelectorAll('#mapk button').forEach(b => b.onclick = () => {
   for (const [m, f] of Object.entries(F)) {
     const line = (pt, w, op) => `<polyline points="${Array.from({length:21}, (_, i) => f(...pt(i/20)).map(t => t.toFixed(2)).join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-opacity="${op}" stroke-linejoin="round"/>`;
     let g = '';
-    for (const t of [.25,.5,.75]) { g += line(s => [t, s], 1, .55); g += line(s => [s, t], 1, .55); }
+    for (const t of [1/3, 2/3]) { g += line(s => [t, s], 1, .55); g += line(s => [s, t], 1, .55); }   // 3×3 grid: two internal lines each way (user, 2026-12-07; was 4×4)
     g += line(s => [s, s], 1.8, 1);
     g += `<polygon points="${[a,b,c,d].map(p => p.x+','+p.y).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`;
     document.querySelector(`#mapk [data-m="${m}"]`).innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${g}</svg>`;
@@ -471,6 +490,10 @@ const RULES = [['ring','Ring'],['grid','2 × 2'],['fan','Fan'],['tunnel','Tunnel
 const rulesEl = document.getElementById('rules');
 function ruleIcon(name) {
   preset(name);
+  if (name === 'tunnel') {                       // icon only (user, 2026-12-07): inner quad inset and turned a little
+    const t = 14*Math.PI/180, h = .3;
+    [[-h,-h],[h,-h],[h,h],[-h,h]].forEach(([x,y], i) => Object.assign(V[i], { x:.5 + x*Math.cos(t) - y*Math.sin(t), y:.5 + x*Math.sin(t) + y*Math.cos(t) }));
+  }
   const P = k => `${(2+V[k].x*36).toFixed(2)},${(2+V[k].y*36).toFixed(2)}`;
   let g = `<rect x="2" y="2" width="36" height="36" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1"/>`;
   for (const q of Q) {
@@ -484,12 +507,21 @@ function ruleIcon(name) {
 for (const [name, label] of RULES) {
   const b = document.createElement('button'); b.className = 'ib'; b.dataset.rule = name; b.dataset.tip = 'Subrule: ' + label; b.setAttribute('aria-label', 'Subrule: ' + label);
   b.innerHTML = ruleIcon(name);
-  b.onclick = () => { for (const k of [...gliders.keys()]) if (k[0] === 'v') gliders.delete(k); preset(name); buildLookup(); render(); rulesEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); b.blur(); };
+  b.onclick = () => { for (const k of [...gliders.keys()]) if (k[0] === 'v') gliders.delete(k); S.rule = name; preset(name); buildLookup(); setBeads(name); setDepth(DEF_DEPTH[name] ?? 2, true); render(); rulesEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); b.blur(); };
   rulesEl.appendChild(b);
 }
 rulesEl.firstChild.classList.add('on');
-const beads = document.getElementById('beads'), MAXD = 6;
-for (let i = 0; i <= MAXD; i++) beads.appendChild(document.createElement('i'));
+const beads = document.getElementById('beads');
+const MAX_DEPTH = { ring:6, grid:6, fan:8, tunnel:20 };      // levels offered per rule (user, 2026-12-07)
+const DEF_DEPTH = { ring:2, grid:2, fan:5, tunnel:12 };      // depth a rule button resets to
+let MAXD = 6;
+function setBeads(rule) {                       // rebuild the string of beads for this rule's level count; shrink beads when there are many
+  MAXD = MAX_DEPTH[rule] ?? 6;
+  beads.replaceChildren(...Array.from({ length: MAXD + 1 }, () => document.createElement('i')));
+  beads.style.setProperty('--bd', MAXD > 10 ? (coarse ? '9px' : '8px') : MAXD > 6 ? (coarse ? '13px' : '11px') : '');
+  beads.setAttribute('aria-valuemax', MAXD);
+}
+setBeads('ring');
 function setDepth(n, quiet) {
   n = Math.max(0, Math.min(MAXD, n)); beads.setAttribute('aria-valuenow', n); beads.dataset.tip = `Depth ${n}: click or drag along the beads`;
   [...beads.children].forEach((b, i) => { b.classList.toggle('in', i <= n); b.classList.toggle('cur', i === n); });
@@ -501,11 +533,57 @@ beads.addEventListener('pointerdown', e => { beadDrag = true; beads.setPointerCa
 beads.addEventListener('pointermove', e => { if (beadDrag) setDepth(beadAt(e)); });
 beads.addEventListener('pointerup', () => { beadDrag = false; });
 beads.addEventListener('keydown', e => { const k = { ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1 }[e.key]; if (k) { setDepth(S.depth + k); e.preventDefault(); } });
-S.depth = -1; setDepth(2, true);
-document.getElementById('save').onclick = e => {      // full-resolution PNG of the art (no mesh)
-  art.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b);
-    a.download = 'square-squash.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, 'image/png');
+S.depth = -1; setDepth(DEF_DEPTH.ring, true);
+// ---- PNG with the state hidden inside: a tEXt chunk "square-squash-state" (JSON), read back by Load ----
+const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+const crc32 = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+const PNG_KEY = 'square-squash-state';
+function pngWithState(buf, json) {               // insert a tEXt chunk just before IEND (the last 12 bytes)
+  const data = new TextEncoder().encode(PNG_KEY + '\0' + json), body = new Uint8Array(4 + data.length);
+  body.set([116,69,88,116]); body.set(data, 4);                              // "tEXt"
+  const chunk = new Uint8Array(12 + data.length), dv = new DataView(chunk.buffer);
+  dv.setUint32(0, data.length); chunk.set(body, 4); dv.setUint32(8 + data.length, crc32(body));
+  const src = new Uint8Array(buf), out = new Uint8Array(src.length + chunk.length);
+  out.set(src.subarray(0, src.length - 12)); out.set(chunk, src.length - 12); out.set(src.subarray(src.length - 12), src.length - 12 + chunk.length);
+  return out;
+}
+function stateFromPng(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf);
+  for (let o = 8; o + 8 <= u.length; ) {
+    const len = dv.getUint32(o), type = String.fromCharCode(...u.subarray(o+4, o+8));
+    if (type === 'tEXt') {
+      const t = new TextDecoder().decode(u.subarray(o+8, o+8+len)), z = t.indexOf('\0');
+      if (t.slice(0, z) === PNG_KEY) return JSON.parse(t.slice(z+1));
+    }
+    if (type === 'IEND') break;
+    o += 12 + len;
+  }
+  return null;
+}
+// Save name and folder persist across reloads (UI guidelines): the last name used is kept in localStorage and offered
+// next time; the save picker's id makes Chrome/Edge reopen the folder last saved to. Elsewhere, a plain download with that name.
+const SAVE_KEY = 'square-squash-savename';
+document.getElementById('save').onclick = async e => {   // full-resolution PNG of the art (no mesh), with the state inside
   e.currentTarget.blur();
+  const name = localStorage.getItem(SAVE_KEY) || 'square-squash.png';
+  const pngBlob = () => new Promise(res => art.toBlob(async b =>
+    res(new Blob([pngWithState(await b.arrayBuffer(), JSON.stringify(collectState()))], { type:'image/png' })), 'image/png'));
+  if (window.showSaveFilePicker) {               // open the picker first, while the click still counts as a user gesture
+    let h; try { h = await showSaveFilePicker({ id:'square-squash', suggestedName:name,
+      types:[{ description:'PNG image', accept:{ 'image/png':['.png'] } }] }); } catch (err) { if (err.name !== 'AbortError') toast('Could not save: ' + err.message); return; }
+    try { const w = await h.createWritable(); await w.write(await pngBlob()); await w.close(); localStorage.setItem(SAVE_KEY, h.name); }
+    catch (err) { toast('Could not save: ' + err.message); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await pngBlob());
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+const loadfile = document.getElementById('loadfile');
+document.getElementById('load').onclick = e => { loadfile.click(); e.currentTarget.blur(); };
+loadfile.onchange = async () => {
+  const f = loadfile.files[0]; loadfile.value = ''; if (!f) return;
+  let st = null; try { st = stateFromPng(await f.arrayBuffer()); } catch {}
+  if (st) { applyState(st); toast('Settings loaded'); } else toast('No Square Squash settings in that file');
 };
 
 // ---- canvas controls: visible only while the mouse is over the canvas; on touch, while touching and ~2.5 s after ----
@@ -536,8 +614,8 @@ function artTip(e) {                             // main canvas: what's under th
 }
 function baseTip(e) {                            // gradient window
   const p = blocal(e), near = q => Math.hypot(p[0]-q[0], p[1]-q[1]) < .06;
-  if (near(S.p1) && S.kind !== 'radial') return { cone:'Light direction: drag, or throw to spin it', linear:'Direction: drag, or throw to spin it' }[S.kind];
-  if (near(S.p0)) return S.kind === 'cone' ? 'Tip of the cone: drag, or throw to let it glide' : 'Center: drag, or throw to let it glide';
+  if (near(S.p1) && S.kind !== 'radial') return { cone:'Light direction: drag, or throw to spin it', shiny:'Light direction: drag, or throw to spin it', linear:'Direction: drag, or throw to spin it' }[S.kind];
+  if (near(S.p0)) return S.kind === 'cone' || S.kind === 'shiny' ? 'Tip of the cone: drag, or throw to let it glide' : 'Center: drag, or throw to let it glide';
   return 'Click to move the center here';
 }
 addEventListener('pointermove', e => {
@@ -561,7 +639,80 @@ ov.addEventListener('pointerleave', () => { if (!drag) tipHide(); }); bc.addEven
 
 // ---- go ----
 buildLUT(); preset('ring'); buildBase(); buildLookup(); drawBase(); layout(); render();
-addEventListener('resize', layout);
+// fit the control panel to the window height: its controls are squares sized by the column width, so narrow the
+// column (largest width that fits, found by bisection) and give the freed width back to the canvas
+const panel = document.getElementById('panel'), pin = document.getElementById('pin');
+function fitPanel() {
+  pin.style.width = ''; panel.style.width = '';
+  if (matchMedia('(max-width: 700px)').matches) { layout(); return; }   // phone: stacked layout, panel scrolls
+  const cs = getComputedStyle(panel), avail = panel.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const full = pin.clientWidth;
+  if (pin.scrollHeight <= avail) { layout(); return; }
+  let lo = 100, hi = full;
+  for (let n = 0; n < 10; n++) { const m = (lo+hi)/2; pin.style.width = m + 'px'; if (pin.scrollHeight <= avail) lo = m; else hi = m; }
+  pin.style.width = Math.floor(lo) + 'px';
+  panel.style.width = (Math.floor(lo) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 1) + 'px';
+  layout();
+}
+fitPanel();
+addEventListener('resize', fitPanel);
+// ---- copy state (standard across apps, see ../ui-guidelines.md "Copy state"): Cmd/Ctrl-Option-C ----
+const r4 = x => Math.round(x*1e4)/1e4;
+function collectState() {
+  return { app:'square-squash', saved:new Date().toISOString(), url:location.href,
+    rule:S.rule, kind:S.kind, map:S.map, color:S.color, depth:S.depth, p0:S.p0.map(r4), p1:S.p1.map(r4),
+    verts:V.map(v => [r4(v.x), r4(v.y)]), quads:Q.map(q => ({ v:q.v, rot:q.rot, flip:q.flip })) };
+}
+function applyState(st) {                       // puts a copied state back: squareSquash.applyState(obj) in the console
+  for (const k of [...gliders.keys()]) gliders.delete(k);
+  rulesEl.querySelector(`[data-rule="${st.rule}"]`)?.click();
+  document.querySelector(`#kind [data-k="${st.kind}"]`)?.click();
+  document.querySelector(`#mapk [data-m="${st.map}"]`)?.click();
+  if (st.color != null) pal.children[st.color]?.click();
+  if (st.p0) S.p0 = st.p0.slice(); if (st.p1) S.p1 = st.p1.slice();
+  if (st.verts?.length === V.length) st.verts.forEach(([x,y], i) => Object.assign(V[i], { x, y }));
+  if (st.quads?.length === Q.length) st.quads.forEach((q, i) => Object.assign(Q[i], { v:q.v.slice(), rot:q.rot, flip:q.flip }));
+  setDepth(st.depth ?? S.depth, true);
+  buildBase(); drawBase(); buildLookup(); render();
+}
+// ---- undo / redo: a history of whole states. A state is recorded once it has held still for a moment
+// (no pointer down, nothing gliding), so a drag or a throw is one step.
+const H = { stack:[], i:-1 }, undoB = document.getElementById('undo'), redoB = document.getElementById('redo');
+const stateKey = () => { const st = collectState(); delete st.saved; delete st.url; return JSON.stringify(st); };
+const updUndo = () => { undoB.disabled = H.i <= 0; redoB.disabled = H.i >= H.stack.length - 1; };
+function record() {
+  const k = stateKey(); if (k === H.stack[H.i]) return;
+  H.stack.splice(H.i + 1); H.stack.push(k); if (H.stack.length > 200) H.stack.shift(); H.i = H.stack.length - 1; updUndo();
+}
+function stepHistory(d) {
+  const j = H.i + d; if (j < 0 || j >= H.stack.length) return;
+  H.i = j; applyState(JSON.parse(H.stack[j])); H.stack[j] = stateKey(); updUndo();
+}
+let ptrDown = 0, lastKey = null;
+addEventListener('pointerdown', () => ptrDown++, true);
+addEventListener('pointerup', () => { ptrDown = 0; }, true); addEventListener('pointercancel', () => { ptrDown = 0; }, true);
+setInterval(() => {
+  if (ptrDown || gliders.size) { lastKey = null; return; }
+  const k = stateKey(); if (k === lastKey) record(); lastKey = k;
+}, 250);
+undoB.onclick = e => { stepHistory(-1); e.currentTarget.blur(); };
+redoB.onclick = e => { stepHistory(1); e.currentTarget.blur(); };
+
+function toast(msg) {
+  const t = document.createElement('div'); t.textContent = msg;
+  t.style.cssText = 'position:fixed;top:12px;right:14px;z-index:60;background:rgba(31,41,55,.92);color:#fff;padding:5px 10px;border-radius:5px;font-size:13px;pointer-events:none';
+  document.body.appendChild(t); setTimeout(() => t.remove(), 1400);
+}
+async function copyState() {
+  const text = `Square Squash state (${new Date().toLocaleString()}):\n${JSON.stringify(collectState())}`;
+  try { await navigator.clipboard.writeText(text); toast('State copied to clipboard'); }
+  catch { prompt('Copy this state:', text); }
+}
+addEventListener('keydown', e => {
+  if (e.code === 'KeyC' && e.altKey && (e.metaKey || e.ctrlKey)) { e.preventDefault(); copyState(); }
+});
+window.squareSquash = { collectState, applyState, copyState };
+record();                                        // the opening state is the first undo step
 // on opening, nudge the gradient center so it drifts a little and settles (friction carries it ~0.15 of the window)
 glide('p0', () => S.p0, (x, y) => { S.p0 = [x, y]; }, 'base', [0.06, -0.045]);
 </script>
