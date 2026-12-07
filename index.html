@@ -13,30 +13,33 @@
   #wrap { position:relative; touch-action:none; }
   #wrap canvas { position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   #art { image-rendering:pixelated; }
-  #ov { opacity:.5; }
+  #ov { opacity:.8; }
   #panel { width:270px; flex:none; background:var(--surface); padding:16px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto;
            box-sizing:border-box; border-left:1px solid var(--border); }
   h1 { font-size:19px; margin:0 0 14px; font-weight:600; }
   h2 { font-size:13.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin:18px 0 8px; font-weight:600; }
-  .seg { display:flex; border:1px solid var(--border-strong); border-radius:6px; overflow:hidden; }
-  .seg button { flex:1; border:0; background:var(--surface); padding:6px 0; font:inherit; color:var(--text-muted); cursor:pointer; }
-  .seg button + button { border-left:1px solid var(--border-strong); }
-  .seg button.on { background:var(--accent); color:#fff; }
-  #base { width:100%; aspect-ratio:1; display:block; margin-top:10px; border:1px solid var(--border-strong); box-sizing:border-box;
+  #base { width:100%; aspect-ratio:1; display:block; border:1px solid var(--border-strong); box-sizing:border-box;
           touch-action:none; cursor:crosshair; }
-  #pal { display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; margin-top:10px; }
+  #pal { display:grid; grid-template-columns:repeat(8, 1fr); gap:4px; }
   #pal div { aspect-ratio:1; cursor:pointer; border-radius:3px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.15); }
   #pal div.on { outline:2px solid var(--accent); outline-offset:1px; position:relative; z-index:1; }
   label.row { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13.5px; }
-  input[type=range] { flex:1; }
-  .btn { margin-top:14px; width:100%; padding:7px 0; font:inherit; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--text); cursor:pointer; }
-  .btn:hover { background:var(--bg); }
-  #rules { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
-  #rules button { aspect-ratio:1; padding:4px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); cursor:pointer; color:var(--text-muted); display:grid; }
-  #rules button:hover { background:var(--bg); color:var(--text); }
-  #rules button.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); color:var(--accent); }
-  #rules svg { width:100%; height:100%; display:block; }
-  .val { min-width:1.5em; text-align:right; font-variant-numeric:tabular-nums; }
+  #save { margin-top:18px; width:44px; height:44px; padding:9px; }
+  /* plates: a shaded tray under each group of controls */
+  .plate { background:#eef0f3; border:1px solid var(--border); border-radius:10px; padding:7px; box-shadow:inset 0 1px 2px rgba(0,0,0,.06); }
+  .plate + .plate, .plate + canvas, canvas + .plate { margin-top:18px; }
+  .icons { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
+  .ib { aspect-ratio:1; padding:4px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); cursor:pointer; color:var(--text-muted); display:grid; }
+  .ib:hover { background:var(--bg); color:var(--text); }
+  .ib.on { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); color:var(--accent); }
+  .ib svg { width:100%; height:100%; display:block; }
+  /* depth: beads on a string */
+  #beads { position:relative; display:flex; justify-content:space-between; align-items:center; height:26px; padding:0 4px; cursor:pointer; touch-action:none; }
+  #beads::before { content:""; position:absolute; left:6px; right:6px; top:50%; height:2px; margin-top:-1px; background:#b8bcc6; border-radius:1px; }
+  #beads i { position:relative; width:12px; height:12px; border-radius:50%; background:var(--surface); border:1.5px solid #9aa0ab; box-sizing:border-box; transition:transform .1s; }
+  #beads i.in { background:var(--accent); border-color:var(--accent); }
+  #beads i.cur { transform:scale(1.45); box-shadow:0 1px 3px rgba(0,0,0,.3); }
+  @media (pointer: coarse) { #beads { height:36px; } #beads i { width:16px; height:16px; } }
   #tip { position:fixed; z-index:50; pointer-events:none; background:rgba(255,255,255,.96); border:1px solid #d1d5db; border-radius:5px;
          color:#6b7280; font-size:14.5px; padding:5px 9px; line-height:1.35; max-width:250px; box-shadow:0 2px 8px rgba(0,0,0,.08);
          opacity:0; transition:opacity .12s; }
@@ -49,17 +52,13 @@
 <div id="stage"><div id="wrap"><canvas id="art"></canvas><canvas id="ov"></canvas></div></div>
 <div id="panel">
   <h1>Projective Rep-tile</h1>
-  <h2>Base field</h2>
-  <div class="seg" id="kind"><button data-k="radial" class="on">Radial</button><button data-k="linear">Linear</button></div>
+  <div class="plate icons" id="kind"><button class="ib on" data-k="radial" data-tip="Radial gradient" aria-label="Radial gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="gR" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs><rect x="4" y="4" width="32" height="32" rx="2" fill="url(#gR)" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="ib" data-k="linear" data-tip="Linear gradient" aria-label="Linear gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></linearGradient></defs><rect x="4" y="4" width="32" height="32" rx="2" fill="url(#gL)" stroke="currentColor" stroke-width="1.2"/></svg></button></div>
   <canvas id="base" width="240" height="240" aria-label="Base gradient: drag to set"></canvas>
-  <div id="pal" aria-label="Colour"></div>
-  <label class="row"><input type="checkbox" id="frame" checked> Frame</label>
-  <h2>Recursion</h2>
-  <div class="seg" id="mapk" style="margin-bottom:10px"><button data-m="bilinear" class="on">Bilinear</button><button data-m="projective">Projective</button></div>
-  <div id="rules"></div>
-  <label class="row">Depth <input type="range" id="depth" min="0" max="7" value="4"><span class="val" id="depthv">4</span></label>
-  <label class="row"><input type="checkbox" id="mesh" checked> Show mesh</label>
-  <button id="save" class="btn">Save</button>
+  <div class="plate"><div id="pal" aria-label="Colour"></div></div>
+  <div class="plate icons" id="mapk"><button class="ib on" data-m="bilinear" data-tip="Bilinear maps: only the grid lines stay straight" aria-label="Bilinear"></button><button class="ib" data-m="projective" data-tip="Projective maps: every line stays straight" aria-label="Projective"></button></div>
+  <div class="plate icons" id="rules"></div>
+  <div class="plate"><div id="beads" role="slider" aria-label="Depth" aria-valuemin="0" aria-valuemax="7" aria-valuenow="4" tabindex="0" data-tip="Depth"></div></div>
+  <button id="save" class="ib" aria-label="Save image (PNG)" data-tip="Save image (PNG)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button>
 </div>
 <div id="tip"></div>
 <script>
@@ -71,7 +70,7 @@ art.width = art.height = N;
 const img = actx.createImageData(N, N), out32 = new Uint32Array(img.data.buffer);
 
 // ---- state ----
-const S = { kind:'radial', p0:[0.5,0.5], p1:[1,1], color:null, frame:true, depth:4, mesh:true, map:'bilinear' };
+const S = { kind:'radial', p0:[0.5,0.5], p1:[1,1], ang:Math.PI/4, rad:.6, color:null, depth:4, mesh:true, map:'bilinear' };
 
 // ---- palette: 8 colours (each times the grayscale byte) ----
 const PAL = [[255,255,255],[255,0,0],[255,128,0],[255,255,0],[0,204,51],[0,255,255],[0,0,255],[255,0,255]];
@@ -85,15 +84,15 @@ function buildLUT() {
 // ---- base field: grayscale byte image ----
 let base = new Uint8Array(N*N);
 function buildBase() {
+  syncHandle();
   const [x0,y0] = S.p0, [x1,y1] = S.p1, dx = x1-x0, dy = y1-y0, L2 = dx*dx+dy*dy || 1e-9, R = Math.sqrt(L2);
-  const fw = S.frame ? Math.max(2, Math.round(N/256)) : 0;
   for (let j = 0; j < N; j++) {
     const y = (j+.5)/N;
     for (let i = 0; i < N; i++) {
       const x = (i+.5)/N;
       let t = S.kind === 'radial' ? Math.hypot(x-x0, y-y0)/R : ((x-x0)*dx + (y-y0)*dy)/L2;
       t = t < 0 ? 0 : t > 1 ? 1 : t;
-      base[j*N+i] = (i < fw || j < fw || i >= N-fw || j >= N-fw) ? 0 : Math.round(255*(1-t));
+      base[j*N+i] = Math.round(255*(1-t));
     }
   }
 }
@@ -194,20 +193,16 @@ function layout() {
 }
 function drawOverlay() {
   octx.clearRect(0,0,px,px); if (!S.mesh) return;
-  octx.lineWidth = 1.5; octx.strokeStyle = 'rgba(255,255,255,.85)'; octx.shadowColor = 'rgba(0,0,0,.6)'; octx.shadowBlur = 2;
-  for (const q of Q) {
-    const P = q.v.map(k => [V[k].x*px, V[k].y*px]);
-    octx.beginPath(); P.forEach(([x,y],i) => i ? octx.lineTo(x,y) : octx.moveTo(x,y)); octx.closePath(); octx.stroke();
-    // orientation mark: small "L" at the quad corner that receives the image's top-left corner
-    const k = cornerOf(q), [cx,cy] = P[k], [nx,ny] = P[(k+1)%4], [mx,my] = P[(k+3)%4];
-    const t = .18; octx.beginPath(); octx.moveTo(cx+(nx-cx)*t, cy+(ny-cy)*t); octx.lineTo(cx,cy); octx.lineTo(cx+(mx-cx)*t*.6, cy+(my-cy)*t*.6);
-    octx.lineWidth = 3; octx.stroke(); octx.lineWidth = 1.5;
-  }
-  octx.shadowBlur = 0;
+  // locator style (as Mathematica's Locator): a ring with crosshair ticks, white over a dark outline
+  const r = coarse ? 11 : 8;
   for (const v of V) {
     if (v.c === 'fixed') continue;
-    octx.beginPath(); octx.arc(v.x*px, v.y*px, coarse ? 8 : 5, 0, 7);
-    octx.fillStyle = '#fff'; octx.fill(); octx.strokeStyle = 'rgba(0,0,0,.6)'; octx.lineWidth = 1; octx.stroke();
+    const x = v.x*px, y = v.y*px;
+    octx.beginPath(); octx.arc(x, y, r, 0, 2*Math.PI);
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) { octx.moveTo(x+dx*r*.35, y+dy*r*.35); octx.lineTo(x+dx*r*1.7, y+dy*r*1.7); }
+    octx.lineCap = 'round';
+    octx.strokeStyle = 'rgba(0,0,0,.75)'; octx.lineWidth = 4; octx.stroke();
+    octx.strokeStyle = '#fff'; octx.lineWidth = 1.75; octx.stroke();
   }
 }
 function cornerOf(q) {                            // index (0..3) of the quad corner that shows the image's top-left
@@ -218,6 +213,44 @@ function cornerOf(q) {                            // index (0..3) of the quad co
   return u < .5 ? (v < .5 ? 0 : 3) : (v < .5 ? 1 : 2);
 }
 
+// ---- momentum: a released point keeps its throw velocity, slows with friction, bounces off the square's sides ----
+const FRICTION = 0.5, VMIN = 0.005;               // per second; stop below this speed (units/s)
+const gliders = new Map();                       // key -> {get, set, vx, vy, kind}
+let glideRaf = 0, glideT = 0;
+function tracker() {                             // recent pointer samples -> release velocity in units/s
+  const pts = [];
+  return { add(x, y) { const t = performance.now(); pts.push([t, x, y]); while (pts.length > 2 && t - pts[0][0] > 90) pts.shift(); },
+           vel() { if (pts.length < 2) return [0, 0]; const [t0,x0,y0] = pts[0], [t1,x1,y1] = pts[pts.length-1];
+                   if (performance.now() - t1 > 60 || t1 - t0 < 8) return [0, 0];       // paused before release: no throw
+                   return [(x1-x0)/(t1-t0)*1000, (y1-y0)/(t1-t0)*1000]; } };
+}
+function glide(key, get, set, kind, [vx, vy], polar = null) {
+  if (Math.hypot(vx, vy) < VMIN*4) return;
+  gliders.set(key, { get, set, kind, vx, vy, polar });
+  if (!glideRaf) { glideT = performance.now(); glideRaf = requestAnimationFrame(glideStep); }
+}
+function stopGlide(key) { gliders.delete(key); }
+function glideStep(now) {
+  const dt = Math.min(.05, (now - glideT) / 1000); glideT = now;
+  const decay = Math.exp(-FRICTION * dt); let art = false, bas = false;
+  for (const [key, g] of gliders) {
+    let [x, y] = g.get(); x += g.vx*dt; y += g.vy*dt;
+    if (g.polar) { const [lo, hi] = g.polar; if (y < lo) { y = 2*lo-y; g.vy = -g.vy; } if (y > hi) { y = 2*hi-y; g.vy = -g.vy; } }
+    else {
+      if (x < 0) { x = -x; g.vx = -g.vx; } if (x > 1) { x = 2-x; g.vx = -g.vx; }
+      if (y < 0) { y = -y; g.vy = -g.vy; } if (y > 1) { y = 2-y; g.vy = -g.vy; }
+    }
+    g.set(x, y); g.vx *= decay; g.vy *= decay;
+    if (g.kind === 'art') art = true; else bas = true;
+    if (Math.hypot(g.vx, g.vy) < VMIN) gliders.delete(key);
+  }
+  if (bas) { buildBase(); drawBase(); }
+  if (art) buildLookup();
+  if (art || bas) render();
+  glideRaf = gliders.size ? requestAnimationFrame(glideStep) : 0;
+}
+const vertexGlide = i => [() => [V[i].x, V[i].y], (x, y) => { const v = V[i]; if (v.c !== 'y') v.x = x; if (v.c !== 'x') v.y = y; }];
+
 // ---- interaction on the art ----
 let drag = null, rafPending = false;
 function schedule() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; buildLookup(); render(); }); }
@@ -226,7 +259,8 @@ ov.addEventListener('pointerdown', e => {
   const [x,y] = local(e); ov.setPointerCapture(e.pointerId);
   let best = -1, bd = HR/px;
   if (S.mesh) V.forEach((v,i) => { if (v.c === 'fixed') return; const d = Math.hypot(v.x-x, v.y-y); if (d < bd) { bd = d; best = i; } });
-  drag = { v: best, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey || e.altKey, x, y };
+  if (best >= 0) stopGlide('v' + best);           // catch a moving point
+  drag = { v: best, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey || e.altKey, x, y, tr: tracker() };
 });
 ov.addEventListener('pointermove', e => {
   if (!drag) return;
@@ -234,12 +268,15 @@ ov.addEventListener('pointermove', e => {
   if (drag.v < 0 || !drag.moved) return;
   const [x,y] = local(e), v = V[drag.v], cl = t => Math.min(1, Math.max(0, t));
   if (v.c !== 'y') v.x = cl(x); if (v.c !== 'x') v.y = cl(y);
-  schedule();
+  drag.tr.add(x, y); schedule();
 });
 const endDrag = () => {
   if (drag && !drag.moved && S.mesh) {            // click in a quad: rotate its copy 90°, shift/alt-click: mirror
     const q = Q.find(q => { const [a,b,c,d] = q.v.map(k => V[k]); return invBilinear(drag.x, drag.y, a,b,c,d); });
     if (q) { if (drag.shift) q.flip = !q.flip; else q.rot = (q.rot+1) % 4; schedule(); }
+  } else if (drag && drag.v >= 0 && drag.moved) {
+    const i = drag.v, v = V[i], [vx, vy] = drag.tr.vel();
+    glide('v' + i, ...vertexGlide(i), 'art', [v.c === 'y' ? 0 : vx, v.c === 'x' ? 0 : vy]);
   }
   drag = null;
 };
@@ -258,31 +295,76 @@ function drawBase() {
   bctx.beginPath(); bctx.moveTo(x0,y0); bctx.lineTo(x1,y1); bctx.stroke(); bctx.setLineDash([]);
   for (const [x,y] of [[x0,y0],[x1,y1]]) { bctx.beginPath(); bctx.arc(x,y,4,0,7); bctx.fillStyle = '#fff'; bctx.fill(); }
 }
-let bdrag = null;
+let bdrag = null, btr = null, bA = 0;              // bA: handle angle, unwrapped while dragging
+// the handle is held in polar form around the centre: angle S.ang, distance S.rad (kept inside the box)
+const RMIN = .04, RMAX = 1;
+function edgeDist([x, y], a) {                   // distance from (x,y) to the box edge along angle a
+  const c = Math.cos(a), sn = Math.sin(a); let t = Infinity;
+  if (c > 1e-9) t = Math.min(t, (1-x)/c); if (c < -1e-9) t = Math.min(t, -x/c);
+  if (sn > 1e-9) t = Math.min(t, (1-y)/sn); if (sn < -1e-9) t = Math.min(t, -y/sn);
+  return t;
+}
+function syncHandle() {
+  const r = Math.max(0, Math.min(S.rad, edgeDist(S.p0, S.ang) - .005));
+  S.p1 = [S.p0[0] + r*Math.cos(S.ang), S.p0[1] + r*Math.sin(S.ang)];
+}
+const nearA = (a, prev) => a + 2*Math.PI*Math.round((prev - a)/(2*Math.PI));   // unwrap next to the previous angle
 const blocal = e => { const r = bc.getBoundingClientRect(); return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)), Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]; };
 bc.addEventListener('pointerdown', e => {
   bc.setPointerCapture(e.pointerId); const p = blocal(e);
   const d0 = Math.hypot(p[0]-S.p0[0], p[1]-S.p0[1]), d1 = Math.hypot(p[0]-S.p1[0], p[1]-S.p1[1]);
-  if (d1 < .06) bdrag = 'p1'; else if (d0 < .06) bdrag = 'p0'; else { S.p0 = p; S.p1 = p.slice(); bdrag = 'p1'; }
+  if (d1 < .06) bdrag = 'p1'; else if (d0 < .06) bdrag = 'p0';
+  else { stopGlide('p0'); S.p0 = p; bdrag = 'p0'; }      // empty spot: move the centre there
+  if (bdrag === 'p1') bA = S.ang;
+  stopGlide(bdrag); btr = tracker();
 });
 let baseRaf = false;
 bc.addEventListener('pointermove', e => {
-  if (!bdrag) return; S[bdrag] = blocal(e);
+  if (!bdrag) return;
+  const p = blocal(e);
+  if (bdrag === 'p1') {
+    const dx = p[0]-S.p0[0], dy = p[1]-S.p0[1];
+    if (Math.hypot(dx, dy) > 1e-4) bA = nearA(Math.atan2(dy, dx), bA);
+    S.ang = bA; S.rad = Math.max(RMIN, Math.min(RMAX, Math.hypot(dx, dy))); btr.add(S.ang, S.rad);
+  } else { S.p0 = p; btr.add(...p); }
   if (!baseRaf) { baseRaf = true; requestAnimationFrame(() => { baseRaf = false; buildBase(); drawBase(); render(); }); }
 });
-bc.addEventListener('pointerup', () => { bdrag = null; });
+bc.addEventListener('pointerup', () => {
+  if (bdrag === 'p1') glide('p1', () => [S.ang, S.rad], (a, r) => { S.ang = a; S.rad = r; }, 'base', btr.vel(), [RMIN, RMAX]);
+  else if (bdrag) glide('p0', () => S.p0, (x, y) => { S.p0 = [x, y]; }, 'base', btr.vel());
+  bdrag = null;
+});
 ['touchstart','touchmove'].forEach(t => bc.addEventListener(t, e => e.preventDefault(), { passive:false }));
 
 // ---- controls ----
 document.querySelectorAll('#kind button').forEach(b => b.onclick = () => {
   S.kind = b.dataset.k; document.querySelectorAll('#kind button').forEach(x => x.classList.toggle('on', x === b));
-  if (S.kind === 'linear' && S.p0[0] === .5 && S.p0[1] === .5) { S.p0 = [0,0]; S.p1 = [1,1]; }
+  stopGlide('p0'); stopGlide('p1');
+  if (S.kind === 'linear' && S.p0[0] === .5 && S.p0[1] === .5) { S.p0 = [.12,.12]; S.ang = Math.PI/4; S.rad = 1; }
   buildBase(); drawBase(); render(); b.blur();
 });
 document.querySelectorAll('#mapk button').forEach(b => b.onclick = () => {
   S.map = b.dataset.m; document.querySelectorAll('#mapk button').forEach(x => x.classList.toggle('on', x === b));
   buildLookup(); render(); b.blur();
 });
+(function mapIcons() {
+  const a = {x:4,y:4}, b = {x:36,y:14}, c = {x:36,y:25}, d = {x:4,y:36};
+  const g0 = homInverse(a,b,c,d);                // invert the inverse (adjugate) to get the forward homography
+  const H = [g0[4]*g0[8]-g0[5]*g0[7], g0[2]*g0[7]-g0[1]*g0[8], g0[1]*g0[5]-g0[2]*g0[4],
+             g0[5]*g0[6]-g0[3]*g0[8], g0[0]*g0[8]-g0[2]*g0[6], g0[2]*g0[3]-g0[0]*g0[5],
+             g0[3]*g0[7]-g0[4]*g0[6], g0[1]*g0[6]-g0[0]*g0[7], g0[0]*g0[4]-g0[1]*g0[3]];
+  const F = {
+    bilinear: (u,v) => [a.x*(1-u)*(1-v)+b.x*u*(1-v)+c.x*u*v+d.x*(1-u)*v, a.y*(1-u)*(1-v)+b.y*u*(1-v)+c.y*u*v+d.y*(1-u)*v],
+    projective: (u,v) => { const w = H[6]*u+H[7]*v+H[8]; return [(H[0]*u+H[1]*v+H[2])/w, (H[3]*u+H[4]*v+H[5])/w]; } };
+  for (const [m, f] of Object.entries(F)) {
+    const line = (pt, w, op) => `<polyline points="${Array.from({length:21}, (_, i) => f(...pt(i/20)).map(t => t.toFixed(2)).join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-opacity="${op}" stroke-linejoin="round"/>`;
+    let g = '';
+    for (const t of [.25,.5,.75]) { g += line(s => [t, s], 1, .55); g += line(s => [s, t], 1, .55); }
+    g += line(s => [s, s], 1.8, 1);
+    g += `<polygon points="${[a,b,c,d].map(p => p.x+','+p.y).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`;
+    document.querySelector(`#mapk [data-m="${m}"]`).innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${g}</svg>`;
+  }
+})();
 const pal = document.getElementById('pal');
 PAL.forEach(([r,g,b], i) => {
   const d = document.createElement('div'); d.style.background = `rgb(${r},${g},${b})`;
@@ -291,7 +373,6 @@ PAL.forEach(([r,g,b], i) => {
   if (i === S.color) d.classList.add('on');
   pal.appendChild(d);
 });
-document.getElementById('frame').onchange = e => { S.frame = e.target.checked; buildBase(); drawBase(); render(); };
 // rule buttons: each icon is drawn from that preset's own mesh (pieces + where each copy's top-left lands)
 const RULES = [['ring','Ring (5 pieces)'],['grid','2 × 2 (4 pieces)'],['fan','Fan (3 pieces)'],['tunnel','Tunnel (1 piece)']];
 const rulesEl = document.getElementById('rules');
@@ -308,20 +389,31 @@ function ruleIcon(name) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true">${g}</svg>`;
 }
 for (const [name, label] of RULES) {
-  const b = document.createElement('button'); b.dataset.rule = name; b.dataset.tip = label; b.setAttribute('aria-label', label);
+  const b = document.createElement('button'); b.className = 'ib'; b.dataset.rule = name; b.dataset.tip = label; b.setAttribute('aria-label', label);
   b.innerHTML = ruleIcon(name);
-  b.onclick = () => { preset(name); buildLookup(); render(); rulesEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); b.blur(); };
+  b.onclick = () => { for (const k of [...gliders.keys()]) if (k[0] === 'v') gliders.delete(k); preset(name); buildLookup(); render(); rulesEl.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); b.blur(); };
   rulesEl.appendChild(b);
 }
 rulesEl.firstChild.classList.add('on');
-const depth = document.getElementById('depth');
-depth.oninput = () => { S.depth = +depth.value; document.getElementById('depthv').textContent = depth.value; render(); };
+const beads = document.getElementById('beads'), MAXD = 7;
+for (let i = 0; i <= MAXD; i++) beads.appendChild(document.createElement('i'));
+function setDepth(n, quiet) {
+  n = Math.max(0, Math.min(MAXD, n)); beads.setAttribute('aria-valuenow', n);
+  [...beads.children].forEach((b, i) => { b.classList.toggle('in', i <= n); b.classList.toggle('cur', i === n); });
+  if (n !== S.depth) { S.depth = n; if (!quiet) render(); }
+}
+const beadAt = e => { const r = beads.getBoundingClientRect(); return Math.round((e.clientX - r.left - 10) / (r.width - 20) * MAXD); };
+let beadDrag = false;
+beads.addEventListener('pointerdown', e => { beadDrag = true; beads.setPointerCapture(e.pointerId); setDepth(beadAt(e)); });
+beads.addEventListener('pointermove', e => { if (beadDrag) setDepth(beadAt(e)); });
+beads.addEventListener('pointerup', () => { beadDrag = false; });
+beads.addEventListener('keydown', e => { const k = { ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1 }[e.key]; if (k) { setDepth(S.depth + k); e.preventDefault(); } });
+S.depth = -1; setDepth(4, true);
 document.getElementById('save').onclick = e => {      // full-resolution PNG of the art (no mesh)
   art.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b);
     a.download = 'projective-rep-tile.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, 'image/png');
-  e.target.blur();
+  e.currentTarget.blur();
 };
-document.getElementById('mesh').onchange = e => { S.mesh = e.target.checked; drawOverlay(); };
 
 // ---- hover tip (palette swatches + rule buttons) ----
 const tip = document.getElementById('tip'); let tipT = null, lastTouch = 0;
