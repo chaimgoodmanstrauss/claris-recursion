@@ -80,7 +80,7 @@ art.width = art.height = N;
 const img = actx.createImageData(N, N), out32 = new Uint32Array(img.data.buffer);
 
 // ---- state ----
-const S = { kind:'radial', p0:[0.2,0.7], p1:[1,1], color:null, depth:3, mesh:true, map:'bilinear' };
+const S = { kind:'radial', p0:[0.2,0.7], p1:[1,1], color:null, depth:2, mesh:true, map:'bilinear' };
 
 // ---- palette: 8 colors (each times the grayscale byte) ----
 const PAL = [[255,255,255],[255,0,0],[255,128,0],[255,255,0],[0,204,51],[0,255,255],[0,0,255],[255,0,255]];
@@ -489,7 +489,7 @@ beads.addEventListener('pointerdown', e => { beadDrag = true; beads.setPointerCa
 beads.addEventListener('pointermove', e => { if (beadDrag) setDepth(beadAt(e)); });
 beads.addEventListener('pointerup', () => { beadDrag = false; });
 beads.addEventListener('keydown', e => { const k = { ArrowRight:1, ArrowUp:1, ArrowLeft:-1, ArrowDown:-1 }[e.key]; if (k) { setDepth(S.depth + k); e.preventDefault(); } });
-S.depth = -1; setDepth(3, true);
+S.depth = -1; setDepth(2, true);
 document.getElementById('save').onclick = e => {      // full-resolution PNG of the art (no mesh)
   art.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b);
     a.download = 'square-squash.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }, 'image/png');
