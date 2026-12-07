@@ -39,6 +39,7 @@
   label.row { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13.5px; }
   #saverow { margin-top:18px; padding:8px; }      /* same inset as a plate, so the button matches the icon buttons */
   #save { padding:7px; }
+  #mapk .ib { padding:2px; }
   /* plates: a shaded tray under each group of controls */
   .plate { background:#eef0f3; border:1px solid var(--border); border-radius:10px; padding:7px; box-shadow:inset 0 1px 2px rgba(0,0,0,.06); }
   .plate + .plate, .plate + #bwrap, #bwrap + .plate { margin-top:18px; }
@@ -440,7 +441,7 @@ document.querySelectorAll('#mapk button').forEach(b => b.onclick = () => {
   document.querySelector('#kind [data-k="cone"]').innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${g}</svg>`;
 })();
 (function mapIcons() {
-  const a = {x:4,y:4}, b = {x:36,y:14}, c = {x:36,y:25}, d = {x:4,y:36};
+  const a = {x:1.5,y:1.5}, b = {x:38.5,y:12.5}, c = {x:38.5,y:26.5}, d = {x:1.5,y:38.5};
   const g0 = homInverse(a,b,c,d);                // invert the inverse (adjugate) to get the forward homography
   const H = [g0[4]*g0[8]-g0[5]*g0[7], g0[2]*g0[7]-g0[1]*g0[8], g0[1]*g0[5]-g0[2]*g0[4],
              g0[5]*g0[6]-g0[3]*g0[8], g0[0]*g0[8]-g0[2]*g0[6], g0[2]*g0[3]-g0[0]*g0[5],
