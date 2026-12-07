@@ -90,7 +90,7 @@ art.width = art.height = N;
 const img = actx.createImageData(N, N), out32 = new Uint32Array(img.data.buffer);
 
 // ---- state ----
-const S = { rule:'ring', kind:'radial', p0:[0.2,0.7], p1:[1,1], color:null, depth:2, mesh:true, map:'bilinear' };
+const S = { rule:'ring', kind:'radial', p0:[0.8,0.3], p1:[1,1], color:null, depth:2, mesh:true, map:'bilinear' };
 
 // ---- palette: 8 colors (each times the grayscale byte) ----
 const PAL = [[255,255,255],[255,0,0],[255,128,0],[255,255,0],[0,204,51],[0,255,255],[0,0,255],[255,0,255]];
@@ -714,7 +714,7 @@ addEventListener('keydown', e => {
 window.squareSquash = { collectState, applyState, copyState };
 record();                                        // the opening state is the first undo step
 // on opening, nudge the gradient center so it drifts a little and settles (friction carries it ~0.15 of the window)
-glide('p0', () => S.p0, (x, y) => { S.p0 = [x, y]; }, 'base', [0.06, -0.045]);
+glide('p0', () => S.p0, (x, y) => { S.p0 = [x, y]; }, 'base', [-0.06, 0.045]);
 </script>
 </body>
 </html>
