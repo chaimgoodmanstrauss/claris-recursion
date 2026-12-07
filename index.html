@@ -147,6 +147,12 @@ function preset(name, jiggle = true) {
   } else {                                       // tunnel: one free quad inside the square
     setMesh([[.12,.10],[.9,.14],[.86,.88],[.1,.9]], [[[0,1,2,3],0]], true);
   }
+  // default: no rotation, as far as the shape allows. Start each piece's corner list at its top-left-most corner
+  // (smallest x+y, keeping the clockwise order) so the image's top-left lands there, upright and unmirrored.
+  for (const q of Q) {
+    let k0 = 0; q.v.forEach((k, i) => { if (V[k].x + V[k].y < V[q.v[k0]].x + V[q.v[k0]].y - 1e-9) k0 = i; });
+    q.v = q.v.slice(k0).concat(q.v.slice(0, k0)); q.rot = 0; q.flip = false;
+  }
 }
 
 // ---- lookup: for each pixel, the source pixel in the previous level (-1 = outside every quad: keep base) ----
