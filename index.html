@@ -13,7 +13,15 @@
   #wrap { position:relative; touch-action:none; }
   #wrap canvas { position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   #art { image-rendering:pixelated; }
-  #ov { opacity:.8; }
+  /* canvas controls show only while the mouse is over that canvas (touch: while touching, then fade) */
+  #ov { opacity:0; transition:opacity .25s; }
+  #bov { pointer-events:none; }
+  #ov { pointer-events:auto; }
+  #fx { pointer-events:none; opacity:0; transition:opacity .25s; }
+  #fx.show { opacity:.8; }
+  #ov.show { opacity:.8; }
+  #bwrap { position:relative; }
+  #bov { position:absolute; inset:0; width:100%; height:100%; }
   #panel { width:270px; flex:none; background:var(--surface); padding:16px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto;
            box-sizing:border-box; border-left:1px solid var(--border); }
   h1 { font-size:19px; margin:0 0 14px; font-weight:600; }
@@ -24,10 +32,11 @@
   #pal div { aspect-ratio:1; cursor:pointer; border-radius:3px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.15); }
   #pal div.on { outline:2px solid var(--accent); outline-offset:1px; position:relative; z-index:1; }
   label.row { display:flex; align-items:center; gap:8px; margin:8px 0; font-size:13.5px; }
-  #save { margin-top:18px; width:44px; height:44px; padding:9px; }
+  #saverow { margin-top:18px; padding:8px; }      /* same inset as a plate, so the button matches the icon buttons */
+  #save { padding:7px; }
   /* plates: a shaded tray under each group of controls */
   .plate { background:#eef0f3; border:1px solid var(--border); border-radius:10px; padding:7px; box-shadow:inset 0 1px 2px rgba(0,0,0,.06); }
-  .plate + .plate, .plate + canvas, canvas + .plate { margin-top:18px; }
+  .plate + .plate, .plate + #bwrap, #bwrap + .plate { margin-top:18px; }
   .icons { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
   .ib { aspect-ratio:1; padding:4px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); cursor:pointer; color:var(--text-muted); display:grid; }
   .ib:hover { background:var(--bg); color:var(--text); }
@@ -49,28 +58,29 @@
 </style>
 </head>
 <body>
-<div id="stage"><div id="wrap"><canvas id="art"></canvas><canvas id="ov"></canvas></div></div>
+<div id="stage"><div id="wrap"><canvas id="art"></canvas><canvas id="fx"></canvas><canvas id="ov"></canvas></div></div>
 <div id="panel">
   <h1>Square Squash</h1>
   <div class="plate icons" id="kind"><button class="ib on" data-k="radial" data-tip="Radial gradient" aria-label="Radial gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="gR" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs><rect x="4" y="4" width="32" height="32" rx="2" fill="url(#gR)" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="ib" data-k="cone" data-tip="Lit cone" aria-label="Lit cone"></button><button class="ib" data-k="linear" data-tip="Linear gradient" aria-label="Linear gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="gL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></linearGradient></defs><rect x="4" y="4" width="32" height="32" rx="2" fill="url(#gL)" stroke="currentColor" stroke-width="1.2"/></svg></button></div>
-  <canvas id="base" width="240" height="240" aria-label="Base gradient: drag to set"></canvas>
+  <div id="bwrap"><canvas id="base" width="240" height="240" aria-label="Base gradient: drag to set"></canvas><canvas id="bov" width="240" height="240"></canvas></div>
   <div class="plate"><div id="pal" aria-label="Color"></div></div>
   <div class="plate icons" id="mapk"><button class="ib on" data-m="bilinear" data-tip="Use bilinear maps: only the grid lines stay straight" aria-label="Bilinear"></button><button class="ib" data-m="projective" data-tip="Use projective maps: every line stays straight" aria-label="Projective"></button></div>
   <div class="plate icons" id="rules"></div>
-  <div class="plate"><div id="beads" role="slider" aria-label="Depth" aria-valuemin="0" aria-valuemax="7" aria-valuenow="4" tabindex="0" data-tip="Depth"></div></div>
-  <button id="save" class="ib" aria-label="Save image (PNG)" data-tip="Save image (PNG)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button>
+  <div class="plate"><div id="beads" role="slider" aria-label="Depth" aria-valuemin="0" aria-valuemax="6" aria-valuenow="4" tabindex="0" data-tip="Depth"></div></div>
+  <div class="icons" id="saverow"><button id="save" class="ib" aria-label="Save image (PNG)" data-tip="Save image (PNG)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button></div>
 </div>
 <div id="tip"></div>
 <script>
 'use strict';
 const N = 900;                                   // working resolution (pixels per side)
 const art = document.getElementById('art'), ov = document.getElementById('ov'), wrap = document.getElementById('wrap');
+const fx = document.getElementById('fx'), fctx = fx.getContext('2d');
 const actx = art.getContext('2d'), octx = ov.getContext('2d');
 art.width = art.height = N;
 const img = actx.createImageData(N, N), out32 = new Uint32Array(img.data.buffer);
 
 // ---- state ----
-const S = { kind:'radial', p0:[0.45,0.42], p1:[1,1], color:null, depth:3, mesh:true, map:'bilinear' };
+const S = { kind:'radial', p0:[0.2,0.7], p1:[1,1], color:null, depth:3, mesh:true, map:'bilinear' };
 
 // ---- palette: 8 colors (each times the grayscale byte) ----
 const PAL = [[255,255,255],[255,0,0],[255,128,0],[255,255,0],[0,204,51],[0,255,255],[0,0,255],[255,0,255]];
@@ -94,7 +104,9 @@ function coneShade(rx, ry, R, lx, ly, lz) {
 function buildBase() {
   const la = Math.atan2(S.p1[1]-S.p0[1], S.p1[0]-S.p0[0]);                     // light comes from the handle's side
   const lx = Math.cos(la)*Math.cos(CONE_ELEV), ly = Math.sin(la)*Math.cos(CONE_ELEV), lz = Math.sin(CONE_ELEV);
-  const [x0,y0] = S.p0, [x1,y1] = S.p1, dx = x1-x0, dy = y1-y0, L2 = dx*dx+dy*dy || 1e-9, R = Math.sqrt(L2);
+  const [x0,y0] = S.p0, [x1,y1] = S.p1, dx = x1-x0, dy = y1-y0, L2 = dx*dx+dy*dy || 1e-9;
+  const R = S.kind === 'radial' ? Math.max(...[[0,0],[1,0],[0,1],[1,1]].map(([cx,cy]) => Math.hypot(cx-x0, cy-y0)))   // radial: no handle, fade to the farthest corner
+                                : Math.sqrt(L2);
   for (let j = 0; j < N; j++) {
     const y = (j+.5)/N;
     for (let i = 0; i < N; i++) {
@@ -198,7 +210,7 @@ function layout() {
   const st = document.getElementById('stage').getBoundingClientRect();
   const s = Math.floor(Math.min(st.width, st.height) - 32);
   wrap.style.width = wrap.style.height = s + 'px'; px = s;
-  const dpr = devicePixelRatio || 1; ov.width = ov.height = Math.round(s*dpr);
+  const dpr = devicePixelRatio || 1; ov.width = ov.height = fx.width = fx.height = Math.round(s*dpr); fctx.setTransform(dpr,0,0,dpr,0,0);
   octx.setTransform(dpr,0,0,dpr,0,0); drawOverlay();
 }
 function drawOverlay() {
@@ -214,6 +226,7 @@ function drawOverlay() {
     octx.strokeStyle = 'rgba(0,0,0,.75)'; octx.lineWidth = 4; octx.stroke();
     octx.strokeStyle = '#fff'; octx.lineWidth = 1.75; octx.stroke();
   }
+  fctx.clearRect(0,0,px,px);
   if (hoverQ >= 0 && !drag && Q[hoverQ]) faceGlyph(Q[hoverQ]);
 }
 // hover hint: a rotate glyph (or, with Shift/Alt held, a mirror glyph) at the center of the face under the mouse
@@ -221,25 +234,25 @@ let hoverQ = -1, hoverMirror = false;
 const ROT_CURSOR = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#000" stroke-width="4"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 3v5h-5"/></g><g stroke="#fff" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 3v5h-5"/></g></svg>')}") 12 12, pointer`;
 function faceGlyph(q) {
   const cx = q.v.reduce((t, k) => t + V[k].x, 0)/4*px, cy = q.v.reduce((t, k) => t + V[k].y, 0)/4*px, r = 10;
-  octx.beginPath(); q.v.forEach((k, i) => i ? octx.lineTo(V[k].x*px, V[k].y*px) : octx.moveTo(V[k].x*px, V[k].y*px)); octx.closePath();
-  octx.fillStyle = 'rgba(255,255,255,.14)'; octx.fill();                     // highlight the face under the mouse
-  octx.strokeStyle = 'rgba(255,255,255,.7)'; octx.lineWidth = 1.25; octx.stroke();
-  octx.beginPath();
+  fctx.beginPath(); q.v.forEach((k, i) => i ? fctx.lineTo(V[k].x*px, V[k].y*px) : fctx.moveTo(V[k].x*px, V[k].y*px)); fctx.closePath();
+  fctx.fillStyle = 'rgba(255,255,255,.14)'; fctx.fill();                     // highlight the face under the mouse
+  fctx.strokeStyle = 'rgba(255,255,255,.7)'; fctx.lineWidth = 1.25; fctx.stroke();
+  fctx.beginPath();
   if (hoverMirror) {                              // mirror: double-headed arrow across a short axis
-    octx.moveTo(cx-r, cy); octx.lineTo(cx+r, cy);
-    octx.moveTo(cx-r+4, cy-4); octx.lineTo(cx-r, cy); octx.lineTo(cx-r+4, cy+4);
-    octx.moveTo(cx+r-4, cy-4); octx.lineTo(cx+r, cy); octx.lineTo(cx+r-4, cy+4);
-    octx.moveTo(cx, cy-r*.8); octx.lineTo(cx, cy-3); octx.moveTo(cx, cy+3); octx.lineTo(cx, cy+r*.8);
+    fctx.moveTo(cx-r, cy); fctx.lineTo(cx+r, cy);
+    fctx.moveTo(cx-r+4, cy-4); fctx.lineTo(cx-r, cy); fctx.lineTo(cx-r+4, cy+4);
+    fctx.moveTo(cx+r-4, cy-4); fctx.lineTo(cx+r, cy); fctx.lineTo(cx+r-4, cy+4);
+    fctx.moveTo(cx, cy-r*.8); fctx.lineTo(cx, cy-3); fctx.moveTo(cx, cy+3); fctx.lineTo(cx, cy+r*.8);
   } else {                                        // rotate: three-quarter circle with an arrowhead
     const a0 = -Math.PI*.35, a1 = a0 + Math.PI*1.55, ex = cx + r*Math.cos(a1), ey = cy + r*Math.sin(a1);
-    octx.arc(cx, cy, r, a0, a1);
+    fctx.arc(cx, cy, r, a0, a1);
     const tx = -Math.sin(a1), ty = Math.cos(a1);  // tangent (direction of travel)
-    octx.moveTo(ex + 5*(-tx*.6 + Math.cos(a1)*.8), ey + 5*(-ty*.6 + Math.sin(a1)*.8)); octx.lineTo(ex, ey);
-    octx.lineTo(ex + 5*(-tx*.6 - Math.cos(a1)*.8), ey + 5*(-ty*.6 - Math.sin(a1)*.8));
+    fctx.moveTo(ex + 5*(-tx*.6 + Math.cos(a1)*.8), ey + 5*(-ty*.6 + Math.sin(a1)*.8)); fctx.lineTo(ex, ey);
+    fctx.lineTo(ex + 5*(-tx*.6 - Math.cos(a1)*.8), ey + 5*(-ty*.6 - Math.sin(a1)*.8));
   }
-  octx.lineCap = 'round'; octx.lineJoin = 'round';
-  octx.strokeStyle = 'rgba(0,0,0,.75)'; octx.lineWidth = 4; octx.stroke();
-  octx.strokeStyle = '#fff'; octx.lineWidth = 1.75; octx.stroke();
+  fctx.lineCap = 'round'; fctx.lineJoin = 'round';
+  fctx.strokeStyle = 'rgba(0,0,0,.75)'; fctx.lineWidth = 4; fctx.stroke();
+  fctx.strokeStyle = '#fff'; fctx.lineWidth = 1.75; fctx.stroke();
 }
 function updateHover(e) {
   let h = -1;
@@ -287,7 +300,8 @@ function glideStep(now) {
       if (x < 0) { x = -x; g.vx = -g.vx; } if (x > 1) { x = 2-x; g.vx = -g.vx; }
       if (y < 0) { y = -y; g.vy = -g.vy; } if (y > 1) { y = 2-y; g.vy = -g.vy; }
     }
-    g.set(x, y); g.vx *= decay; g.vy *= decay;
+    g.set(x, y);
+    g.vx *= decay; g.vy *= decay;
     if (g.kind === 'art') art = true; else bas = true;
     if (Math.hypot(g.vx, g.vy) < VMIN) gliders.delete(key);
   }
@@ -308,7 +322,8 @@ ov.addEventListener('pointerdown', e => {
   if (S.mesh) V.forEach((v,i) => { if (v.c === 'fixed') return; const d = Math.hypot(v.x-x, v.y-y); if (d < bd) { bd = d; best = i; } });
   if (best >= 0) stopGlide('v' + best);           // catch a moving point
   hoverQ = -1;
-  drag = { v: best, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey || e.altKey, x, y, tr: tracker() };
+  const revealOnly = e.pointerType !== 'mouse' && !ov.classList.contains('show');
+  drag = { revealOnly, v: best, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey || e.altKey, x, y, tr: tracker() };
 });
 ov.addEventListener('pointermove', e => {
   if (!drag) { updateHover(e); return; }
@@ -319,7 +334,7 @@ ov.addEventListener('pointermove', e => {
   drag.tr.add(x, y); schedule();
 });
 const endDrag = () => {
-  if (drag && !drag.moved && S.mesh) {            // click in a quad: rotate its copy 90°, shift/alt-click: mirror
+  if (drag && !drag.moved && S.mesh && !drag.revealOnly) {            // click in a quad: rotate its copy 90°, shift/alt-click: mirror
     const q = Q.find(q => { const [a,b,c,d] = q.v.map(k => V[k]); return invBilinear(drag.x, drag.y, a,b,c,d); });
     if (q) { if (drag.shift) q.flip = !q.flip; else q.rot = (q.rot+1) % 4; schedule(); }
   } else if (drag && drag.v >= 0 && drag.moved) {
@@ -337,15 +352,18 @@ let lastMove = null; ov.addEventListener('pointermove', e => { lastMove = e; });
 ov.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---- base-field editor (drag start -> end) ----
-const bc = document.getElementById('base'), bctx = bc.getContext('2d');
+const bc = document.getElementById('base'), bctx = bc.getContext('2d'), bov = document.getElementById('bov'), bovx = bov.getContext('2d');
 function drawBase() {
   const M = bc.width, id = bctx.createImageData(M, M), o = new Uint32Array(id.data.buffer);
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) o[j*M+i] = LUT[base[Math.floor(j*N/M)*N + Math.floor(i*N/M)]];
   bctx.putImageData(id, 0, 0);
   const [x0,y0] = S.p0.map(t => t*M), [x1,y1] = S.p1.map(t => t*M);
-  bctx.strokeStyle = '#fff'; bctx.lineWidth = 1.5; bctx.setLineDash([4,3]);
-  bctx.beginPath(); bctx.moveTo(x0,y0); bctx.lineTo(x1,y1); bctx.stroke(); bctx.setLineDash([]);
-  for (const [x,y] of [[x0,y0],[x1,y1]]) { bctx.beginPath(); bctx.arc(x,y,4,0,7); bctx.fillStyle = '#fff'; bctx.fill(); }
+  bovx.clearRect(0, 0, M, M);
+  bovx.strokeStyle = '#fff'; bovx.lineWidth = 1.5; bovx.setLineDash([4,3]);
+  const pts = S.kind === 'radial' ? [[x0,y0]] : [[x0,y0],[x1,y1]];    // radial has only its center
+  if (S.kind !== 'radial') { bovx.beginPath(); bovx.moveTo(x0,y0); bovx.lineTo(x1,y1); bovx.stroke(); }
+  bovx.setLineDash([]);
+  for (const [x,y] of pts) { bovx.beginPath(); bovx.arc(x,y,4,0,7); bovx.fillStyle = '#fff'; bovx.fill(); }
 }
 let bdrag = null, btr = null, bA = 0;              // bA: handle angle, unwrapped while dragging
 // the two ends are independent points; a thrown second end spins round wherever the center is now (angle + distance), kept inside the box
@@ -361,7 +379,7 @@ const blocal = e => { const r = bc.getBoundingClientRect(); return [Math.min(1,M
 bc.addEventListener('pointerdown', e => {
   bc.setPointerCapture(e.pointerId); const p = blocal(e);
   const d0 = Math.hypot(p[0]-S.p0[0], p[1]-S.p0[1]), d1 = Math.hypot(p[0]-S.p1[0], p[1]-S.p1[1]);
-  if (d1 < .06) bdrag = 'p1'; else if (d0 < .06) bdrag = 'p0';
+  if (d1 < .06 && S.kind !== 'radial') bdrag = 'p1'; else if (d0 < .06) bdrag = 'p0';
   else { stopGlide('p0'); S.p0 = p; bdrag = 'p0'; }      // empty spot: move the center there
   if (bdrag === 'p1') bA = Math.atan2(S.p1[1]-S.p0[1], S.p1[0]-S.p0[0]);
   stopGlide(bdrag); btr = tracker();
@@ -432,7 +450,7 @@ const pal = document.getElementById('pal');
 PAL.forEach(([r,g,b], i) => {
   const d = document.createElement('div'); d.style.background = `rgb(${r},${g},${b})`;
   d.onclick = () => { S.color = i; pal.querySelector('.on')?.classList.remove('on'); d.classList.add('on'); buildLUT(); drawBase(); render(); };
-  d.dataset.tip = ['White','Red','Orange','Yellow','Green','Cyan','Blue','Magenta'][i]; d.setAttribute('aria-label', d.dataset.tip);
+  d.setAttribute('aria-label', ['White','Red','Orange','Yellow','Green','Cyan','Blue','Magenta'][i]);   // no hover tip (user, 2026-12-06)
   if (i === S.color) d.classList.add('on');
   pal.appendChild(d);
 });
@@ -458,7 +476,7 @@ for (const [name, label] of RULES) {
   rulesEl.appendChild(b);
 }
 rulesEl.firstChild.classList.add('on');
-const beads = document.getElementById('beads'), MAXD = 7;
+const beads = document.getElementById('beads'), MAXD = 6;
 for (let i = 0; i <= MAXD; i++) beads.appendChild(document.createElement('i'));
 function setDepth(n, quiet) {
   n = Math.max(0, Math.min(MAXD, n)); beads.setAttribute('aria-valuenow', n); beads.dataset.tip = `Depth ${n}: click or drag along the beads`;
@@ -478,6 +496,21 @@ document.getElementById('save').onclick = e => {      // full-resolution PNG of 
   e.currentTarget.blur();
 };
 
+// ---- canvas controls: visible only while the mouse is over the canvas; on touch, while touching and ~2.5 s after ----
+function reveal(host, layer) {
+  let t = null, over = false, down = false;
+  const show = () => { clearTimeout(t); layer.classList.add('show'); };
+  const hideSoon = ms => { clearTimeout(t); t = setTimeout(() => { if (!over && !down) layer.classList.remove('show'); }, ms); };
+  const idle = () => { clearTimeout(t); t = setTimeout(() => { if (!down) layer.classList.remove('show'); }, 1000); };   // still mouse: hide after 1 s
+  host.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { over = true; show(); idle(); } });
+  host.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !down) { show(); idle(); } });
+  host.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { over = false; if (!down) hideSoon(0); } });
+  host.addEventListener('pointerdown', e => { down = true; show(); });
+  const up = e => { down = false; if (e.pointerType !== 'mouse') hideSoon(2500); else if (over) idle(); else hideSoon(0); };
+  host.addEventListener('pointerup', up); host.addEventListener('pointercancel', up);
+}
+reveal(ov, ov); reveal(ov, fx);                   // gradient handles (#bov) are always visible   // the face cue follows the same show/hide rules as the points
+
 // ---- hover tips (ui-guidelines: one custom box, 2 s delay, near the pointer, mouse only, hide on leave / mouse-down) ----
 const tip = document.getElementById('tip'); let tipT = null, tipText = null, tipQuiet = null, lastTouch = 0;
 addEventListener('touchstart', () => { lastTouch = Date.now(); tipHide(); }, { passive:true, capture:true });
@@ -491,7 +524,7 @@ function artTip(e) {                             // main canvas: what's under th
 }
 function baseTip(e) {                            // gradient window
   const p = blocal(e), near = q => Math.hypot(p[0]-q[0], p[1]-q[1]) < .06;
-  if (near(S.p1)) return { radial:'Radius: drag, or throw to spin it', cone:'Light direction: drag, or throw to spin it', linear:'Direction: drag, or throw to spin it' }[S.kind];
+  if (near(S.p1) && S.kind !== 'radial') return { cone:'Light direction: drag, or throw to spin it', linear:'Direction: drag, or throw to spin it' }[S.kind];
   if (near(S.p0)) return S.kind === 'cone' ? 'Tip of the cone: drag, or throw to let it glide' : 'Center: drag, or throw to let it glide';
   return 'Click to move the center here';
 }
@@ -517,6 +550,8 @@ ov.addEventListener('pointerleave', () => { if (!drag) tipHide(); }); bc.addEven
 // ---- go ----
 buildLUT(); preset('ring'); buildBase(); buildLookup(); drawBase(); layout(); render();
 addEventListener('resize', layout);
+// on opening, nudge the gradient center so it drifts a little and settles (friction carries it ~0.15 of the window)
+glide('p0', () => S.p0, (x, y) => { S.p0 = [x, y]; }, 'base', [0.06, -0.045]);
 </script>
 </body>
 </html>
