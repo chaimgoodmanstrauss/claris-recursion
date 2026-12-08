@@ -70,7 +70,7 @@
 <div id="panel"><div id="pin">
   <h1>Square Squash</h1>
   <p class="sub">drawn in Clarisworks, 1995</p>
-  <div id="gradrow"><div class="plate cgs-icons" id="kind"><button class="cgs-ib on" data-k="radial" data-tip="Radial gradient. Double-click to invert" aria-label="Radial gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="gR" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs><rect class="tone" x="4" y="4" width="32" height="32" rx="2" fill="url(#gR)"/><rect x="4" y="4" width="32" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="cgs-ib" data-k="shiny" data-tip="Shiny cone. Double-click to invert" aria-label="Shiny cone"></button><button class="cgs-ib" data-k="cyl" data-tip="Shiny cylinder. Double-click to invert" aria-label="Shiny cylinder"></button><button class="cgs-ib" data-k="pyr" data-tip="Square pyramid (ClarisWorks rectangular gradient). Double-click to invert" aria-label="Square pyramid gradient"></button></div>
+  <div id="gradrow"><div class="plate cgs-icons" id="kind"><button class="cgs-ib on" data-k="radial" data-tip="Radial gradient. Double-click to invert" aria-label="Radial gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="gR" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs><rect class="tone" x="4" y="4" width="32" height="32" rx="2" fill="url(#gR)"/><rect x="4" y="4" width="32" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="cgs-ib" data-k="shiny" data-tip="Shiny cone. Double-click to invert" aria-label="Shiny cone"></button><button class="cgs-ib" data-k="cyl" data-tip="Shiny cylinder. Double-click to invert" aria-label="Shiny cylinder"></button><button class="cgs-ib" data-k="pyr" data-tip="ClarisWorks rectangular gradient. Double-click to invert" aria-label="ClarisWorks rectangular gradient"></button></div>
   <div id="bwrap"><canvas id="base" width="240" height="240" aria-label="Base gradient: drag to set"></canvas><canvas id="bov" width="240" height="240"></canvas></div></div>
   <div class="plate"><div id="pal" aria-label="Color"></div></div>
   <div class="plate cgs-icons" id="mapk"><button class="cgs-ib on" data-m="bilinear" data-tip="Use bilinear maps: only the grid lines stay straight" aria-label="Bilinear"></button><button class="cgs-ib" data-m="projective" data-tip="Use projective maps: every line stays straight" aria-label="Projective"></button></div>
@@ -89,7 +89,7 @@ art.width = art.height = N;
 const img = actx.createImageData(N, N), out32 = new Uint32Array(img.data.buffer);
 
 // ---- state ----
-const S = { rule:'ring', kind:'radial', p0:[0.8,0.3], p1:[1,1], color:null, depth:2, mesh:true, map:'bilinear', cr:0.2, inv:{} };
+const S = { rule:'ring', kind:'radial', p0:[0.8,0.3], p1:[1,1], color:null, depth:2, mesh:true, map:'bilinear', cr:0.45, inv:{} };
 
 // ---- palette: 8 colors (each times the grayscale byte) ----
 const PAL = [[255,255,255],[255,0,0],[255,128,0],[255,255,0],[0,204,51],[0,255,255],[0,0,255],[255,0,255]];
@@ -128,10 +128,12 @@ function shinyShade(rx, ry, la) {
 }
 // square pyramid: ClarisWorks's rectangular gradient, as in the 1995 sub.split.gray. Seen from above with its apex at the
 // center handle and its base the window: level lines are squares scaled about the apex, white at the apex, black at the edge,
-// with creases running from the apex to the four corners.
+// with creases running from the apex to the four corners. It falls off as 1 - t^PYR_K, slower near the apex so the middle
+// range is brighter (user, 2026-12-08: "ramp down a little more slowly at first", "brighter at mid range").
+const PYR_K = 1.7;
 function pyrShade(x, y, x0, y0) {
   const ax = x > x0 ? (x-x0)/(1-x0) : (x0-x)/x0, ay = y > y0 ? (y-y0)/(1-y0) : (y0-y)/y0;
-  return Math.round(255*Math.max(0, 1 - Math.max(ax, ay)));
+  return Math.round(255*Math.max(0, 1 - Math.pow(Math.max(ax, ay), PYR_K)));
 }
 const oneHandle = k => k === 'radial' || k === 'pyr';   // kinds with only a center point
 // the ideal gradient: (x,y) in the unit square -> shade byte 0..255, evaluated exactly (no pixel grid). The recursion
@@ -306,7 +308,7 @@ float shade(vec2 p) {
   } else if (uKind == 2) {                           // pyramid
     float ax = p.x > uPyr.x ? (p.x - uPyr.x)/(1.0 - uPyr.x) : (uPyr.x - p.x)/uPyr.x;
     float ay = p.y > uPyr.y ? (p.y - uPyr.y)/(1.0 - uPyr.y) : (uPyr.y - p.y)/uPyr.y;
-    s = 1.0 - max(ax, ay);
+    s = 1.0 - pow(max(ax, ay), ${PYR_K.toFixed(3)});
   } else if (uKind == 3) {                           // cylinder: uK = (cos ca, sin ca, radius, -)
     float u = (r.y*uK.x - r.x*uK.y)/uK.z;
     if (abs(u) > 1.0) s = 0.0; else {
@@ -472,6 +474,9 @@ function glide(key, get, set, kind, [vx, vy], polar = null, fr = 0) {   // fr: f
   if (!glideRaf) { glideT = performance.now(); glideRaf = requestAnimationFrame(glideStep); }
 }
 function stopGlide(key) { gliders.delete(key); }
+// a press on the art while its points glide stops them all for good (user, 2026-12-08: "freeze = stop"), so a handle is
+// easy to catch; throw a point to set it going again. Only the art's points: gradient motion is independent of this.
+function stopArt() { const ks = [...gliders.keys()].filter(k => gliders.get(k).kind === 'art'); ks.forEach(k => gliders.delete(k)); return new Set(ks); }
 function glideStep(now) {
   const dt = Math.min(.05, (now - glideT) / 1000); glideT = now;
   let art = false, bas = false;
@@ -499,12 +504,13 @@ function schedule() { if (rafPending) return; rafPending = true; requestAnimatio
 const local = e => { const r = ov.getBoundingClientRect(); return [(e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height]; };
 ov.addEventListener('pointerdown', e => {
   const [x,y] = local(e); ov.setPointerCapture(e.pointerId);
-  let best = -1, bd = HR/px;
-  if (S.mesh) V.forEach((v,i) => { if (v.c === 'fixed') return; const d = Math.hypot(v.x-x, v.y-y); if (d < bd) { bd = d; best = i; } });
-  if (best >= 0) stopGlide('v' + best);           // catch a moving point
+  const was = stopArt(), froze = was.size > 0;   // any press on the art stops its gliding points at once
+  let best = -1, bd = Infinity;                   // a point that was gliding is caught from 3× as far
+  if (S.mesh) V.forEach((v,i) => { if (v.c === 'fixed') return; const r = (was.has('v' + i) ? 3 : 1)*HR/px, d = Math.hypot(v.x-x, v.y-y);
+    if (d < r && d < bd) { bd = d; best = i; } });
   hoverQ = -1;
   const revealOnly = e.pointerType !== 'mouse' && !ov.classList.contains('show');
-  drag = { revealOnly, v: best, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey || e.altKey, x, y, tr: tracker() };
+  drag = { revealOnly, froze, v: best, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey || e.altKey, x, y, tr: tracker() };
 });
 ov.addEventListener('pointermove', e => {
   if (!drag) { updateHover(e); return; }
@@ -515,7 +521,8 @@ ov.addEventListener('pointermove', e => {
   drag.tr.add(x, y); schedule();
 });
 const endDrag = () => {
-  if (drag && !drag.moved && S.mesh && !drag.revealOnly) {            // click in a quad: rotate its copy 90°, shift/alt-click: mirror
+  if (drag && !drag.moved && drag.froze) {}      // this click stopped the motion: nothing else
+  else if (drag && !drag.moved && S.mesh && !drag.revealOnly) {            // click in a quad: rotate its copy 90°, shift/alt-click: mirror
     const q = Q.find(q => { const [a,b,c,d] = q.v.map(k => V[k]); return inQuad(drag.x, drag.y, a,b,c,d); });
     if (q) { if (drag.shift) q.flip = !q.flip; else q.rot = (q.rot+1) % 4; schedule(); }
   } else if (drag && drag.v >= 0 && drag.moved) {
@@ -676,7 +683,7 @@ bc.addEventListener('pointerup', () => {
 document.querySelectorAll('#kind [data-k]').forEach(b => b.onclick = () => {
   S.kind = b.dataset.k; document.querySelectorAll('#kind [data-k]').forEach(x => x.classList.toggle('on', x === b));
   stopGlide('p0'); stopGlide('p1');
-  if (S.kind === 'cyl') S.ca = null;             // take the axis direction from where the second handle was
+  if (S.kind === 'cyl') { S.ca = null; S.cr = .45; }   // axis direction from where the second handle was; width about the whole panel (user, 2026-12-08)
   buildBase(); drawBase(); render(); b.blur();
 });
 // each gradient keeps its own inversion; double-click (or double-tap) its button to invert or restore it
@@ -912,7 +919,7 @@ function applyState(st) {                       // puts a copied state back: squ
   document.querySelector(`#mapk [data-m="${st.map}"]`)?.click();
   if (st.color != null) pal.children[st.color]?.click();
   if (st.p0) S.p0 = st.p0.slice(); if (st.p1) S.p1 = st.p1.slice();
-  S.ca = st.ca ?? null; S.cr = st.cr ?? .2; setInverted(Array.isArray(st.inv) ? st.inv : st.inv === true ? [S.kind] : []);   // older saves: cylinder axis comes back from p1
+  S.ca = st.ca ?? null; S.cr = st.cr ?? .45; setInverted(Array.isArray(st.inv) ? st.inv : st.inv === true ? [S.kind] : []);   // older saves: cylinder axis comes back from p1
   if (st.verts?.length === V.length) st.verts.forEach(([x,y], i) => Object.assign(V[i], { x, y }));
   if (st.quads?.length === Q.length) st.quads.forEach((q, i) => Object.assign(Q[i], { v:q.v.slice(), rot:q.rot, flip:q.flip }));
   setDepth(st.depth ?? S.depth, true);
@@ -965,11 +972,12 @@ function thumbnail() {
 }
 const keepSaved = () => tray?.add(collectState(), thumbnail());
 const PRESETS = [
-  ['Tunnel', { rule:'tunnel', kind:'radial', color:2, depth:12, p0:[.5,.5] }],
+  ['Tunnel', { rule:'tunnel', kind:'shiny', color:2, depth:12, p0:[.5,.5], quads:[{ v:[0,1,2,3], rot:1, flip:false }] }],   // starts turned 90° (user, 2026-12-08)
   ['Fan', { rule:'fan', kind:'pyr', color:5, depth:5, p0:[.4,.4] }],
-  ['2 \u00d7 2', { rule:'grid', kind:'shiny', color:7, depth:3, p0:[.5,.5], p1:[.2,.2] }],
+  ['2 \u00d7 2', { rule:'grid', kind:'pyr', color:7, depth:3, p0:[.5,.5], p1:[.2,.2],     // lower-left copy turned 180° (user, 2026-12-08)
+    quads:[{ v:[0,1,4,3], rot:0, flip:false }, { v:[1,2,5,4], rot:0, flip:false }, { v:[4,5,8,7], rot:0, flip:false }, { v:[3,4,7,6], rot:2, flip:false }] }],
 ];
-const tray = cgsUI.savedTray?.({ el:'#presets', key:'square-squash-saved', noun:'picture', stockVersion:2, onChange:() => fitPanel(),
+const tray = cgsUI.savedTray?.({ el:'#presets', key:'square-squash-saved', noun:'picture', stockVersion:5, onChange:() => fitPanel(),
   apply: st => { applyState(st); record(); },
   stock: PRESETS.map(([name, p]) => ({ name, make() {
     const keep = collectState();
