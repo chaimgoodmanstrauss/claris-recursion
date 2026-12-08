@@ -131,6 +131,9 @@ function shinyShade(rx, ry, la) {
 // with creases running from the apex to the four corners. It falls off as 1 - t^PYR_K, slower near the apex so the middle
 // range is brighter (user, 2026-12-08: "ramp down a little more slowly at first", "brighter at mid range").
 const PYR_K = 1.7;
+// radial: (1 - t)^RAD_G, brighter in the middle range like the pyramid but still falling off steadily from the center, so
+// it doesn't get the flat bright top of a lit dome (user, 2026-12-08: "a similar ramp on the radial, without looking shiny")
+const RAD_G = .6;
 function pyrShade(x, y, x0, y0) {
   const ax = x > x0 ? (x-x0)/(1-x0) : (x0-x)/x0, ay = y > y0 ? (y-y0)/(1-y0) : (y0-y)/y0;
   return Math.round(255*Math.max(0, 1 - Math.pow(Math.max(ax, ay), PYR_K)));
@@ -150,7 +153,7 @@ function shadeFn() {
   const f = S.kind === 'shiny' ? (x, y) => shinyShade(x-x0, y-y0, la)
           : S.kind === 'pyr' ? (x, y) => pyrShade(x, y, px0, py0)
           : S.kind === 'cyl' ? (x, y) => cylShade(((y-y0)*ca - (x-x0)*sa)/cr)
-          : (x, y) => { let t = Math.hypot(x-x0, y-y0)/R; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.round(255*(1-t)); };
+          : (x, y) => { let t = Math.hypot(x-x0, y-y0)/R; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.round(255*Math.pow(1-t, RAD_G)); };
   return S.inv[S.kind] ? (x, y) => 255 - f(x, y) : f;
 }
 function buildBase() {                           // the gradient as a byte image at the gradient window's size (the art doesn't use it)
@@ -190,6 +193,7 @@ function preset(name, jiggle = true) {
     let k0 = 0; for (let i = 1; i < 4; i++) if (score(i) > score(k0) + 1e-9) k0 = i;
     q.v = q.v.slice(k0).concat(q.v.slice(0, k0)); q.rot = 0; q.flip = false;
   }
+  if (name === 'tunnel') Q[0].rot = 1;           // tunnel starts as if its quad had been clicked once (user, 2026-12-08)
 }
 
 // ---- maps: each quad's inverse, quad -> unit square -> (rot/flip) -> the previous level's square ----
@@ -316,7 +320,7 @@ float shade(vec2 p) {
       float dif = max(0.0, u*lu + nz*lz), spec = dif > 0.0 ? pow(max(0.0, (u*lu + nz*(lz + 1.0))/hn), 70.0) : 0.0;
       s = ${AMBIENT} + (1.0 - ${AMBIENT})*.8*dif + .8*spec;
     }
-  } else s = 1.0 - clamp(length(r)/uK.x, 0.0, 1.0);  // radial: uK.x = fade radius
+  } else s = pow(1.0 - clamp(length(r)/uK.x, 0.0, 1.0), ${RAD_G.toFixed(3)});  // radial: uK.x = fade radius
   s = clamp(s, 0.0, 1.0);
   return uInv == 1 ? 1.0 - s : s;
 }
