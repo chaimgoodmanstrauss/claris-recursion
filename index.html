@@ -13,7 +13,7 @@
 <style>
   :root { --surface:#fff; --bg:#f7f7f8; --border:#e5e7eb; --border-strong:#d1d5db; --text-muted:#6b7280; --text:#16181d; --accent:#4f46e5; }
   html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; }
-  body { position:fixed; inset:0; font:14.5px/1.35 system-ui, -apple-system, sans-serif; color:var(--text); background:#2a2a2e;
+  body { position:fixed; inset:0; font:14.5px/1.35 var(--cgs-font); color:var(--text); background:#2a2a2e;
          display:flex; -webkit-text-size-adjust:100%; }
   #stage { flex:1; display:grid; place-items:center; min-width:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #wrap { position:relative; touch-action:none; }
@@ -44,7 +44,7 @@
   #mapk .cgs-ib { padding:2px; }
   /* plates: a shaded tray under each group of controls */
   .plate { background:#eef0f3; border:1px solid var(--border); border-radius:10px; padding:7px; box-shadow:inset 0 1px 2px rgba(0,0,0,.06); }
-  .plate + .plate, .plate + #bwrap, #gradrow + .plate { margin-top:12px; }
+  .plate + .plate, .plate + #bwrap, #gradrow + .plate, .plate + #gradrow { margin-top:12px; }   /* order (user, 2026-12-08): rules, depth, gradient, colour, map, file */
 
   .cgs-ib.inv .tone { filter:url(#negative); }   /* inverted gradient shows on its icon */
   /* depth: beads on a string */
@@ -60,7 +60,8 @@
     #panel { width:100%; flex:1; min-height:0; border-left:0; border-top:1px solid var(--border); }
     #gradrow { display:flex; gap:10px; align-items:stretch; }
     #gradrow #kind { flex:1; min-width:0; grid-template-columns:repeat(2, var(--cgs-ib)); align-content:center; }
-    #gradrow #bwrap { flex:none; margin:0; width:124px; height:124px; } }
+    #gradrow #bwrap { flex:none; margin:0; width:124px; height:124px; }
+    #panel h1, #panel .sub { display:none; } }   /* small vertical screen: no panel header (user, 2026-12-08) */
   @media (max-width: 700px), (max-height: 500px) { #panel h1 { font-size:22px; } #panel .sub { margin-bottom:12px; } }
 </style>
 </head>
@@ -70,12 +71,12 @@
 <div id="panel"><div id="pin">
   <h1>Square Squash</h1>
   <p class="sub">drawn in Clarisworks, 1995</p>
+  <div class="plate cgs-icons" id="rules"></div>
+  <div class="plate"><div id="beads" role="slider" aria-label="Depth" aria-valuemin="0" aria-valuemax="6" aria-valuenow="4" tabindex="0" data-tip="Depth"></div></div>
   <div id="gradrow"><div class="plate cgs-icons" id="kind"><button class="cgs-ib on" data-k="radial" data-tip="Radial gradient. Double-click to invert" aria-label="Radial gradient"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><radialGradient id="gR" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#222"/></radialGradient></defs><rect class="tone" x="4" y="4" width="32" height="32" rx="2" fill="url(#gR)"/><rect x="4" y="4" width="32" height="32" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="cgs-ib" data-k="shiny" data-tip="Shiny cone. Double-click to invert" aria-label="Shiny cone"></button><button class="cgs-ib" data-k="cyl" data-tip="Shiny cylinder. Double-click to invert" aria-label="Shiny cylinder"></button><button class="cgs-ib" data-k="pyr" data-tip="ClarisWorks rectangular gradient. Double-click to invert" aria-label="ClarisWorks rectangular gradient"></button></div>
   <div id="bwrap"><canvas id="base" width="240" height="240" aria-label="Base gradient: drag to set"></canvas><canvas id="bov" width="240" height="240"></canvas></div></div>
   <div class="plate"><div id="pal" aria-label="Color"></div></div>
   <div class="plate cgs-icons" id="mapk"><button class="cgs-ib on" data-m="bilinear" data-tip="Use bilinear maps: only the grid lines stay straight" aria-label="Bilinear"></button><button class="cgs-ib" data-m="projective" data-tip="Use projective maps: every line stays straight" aria-label="Projective"></button></div>
-  <div class="plate cgs-icons" id="rules"></div>
-  <div class="plate"><div id="beads" role="slider" aria-label="Depth" aria-valuemin="0" aria-valuemax="6" aria-valuenow="4" tabindex="0" data-tip="Depth"></div></div>
   <div class="plate" id="filebox"><div class="cgs-icons" id="saverow"><button id="save" class="cgs-ib cgs-line" aria-label="Save image (PNG)" data-tip="Save image (PNG)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button><button id="load" class="cgs-ib cgs-line" aria-label="Load a saved image" data-tip="Load a saved Square Squash PNG and its settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></button><button id="undo" class="cgs-ib cgs-line" aria-label="Undo" data-tip="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="cgs-ib cgs-line" aria-label="Redo" data-tip="Redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><input type="file" id="loadfile" hidden></div>
   <div class="cgs-saved" id="presets" aria-label="Saved pictures" hidden></div></div>
 </div></div>
