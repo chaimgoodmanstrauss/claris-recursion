@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Square Squash">
 <title>Square Squash</title>
-<link rel="stylesheet" href="https://chaimgoodmanstrauss.com/cgs-ui.css?v=202612072000">
-<script src="https://chaimgoodmanstrauss.com/cgs-ui.js?v=202612072230"></script>
+<link rel="stylesheet" href="https://chaimgoodmanstrauss.com/cgs-ui.css?v=202612072250">
+<script src="https://chaimgoodmanstrauss.com/cgs-ui.js?v=202612072250"></script>
 <style>
   :root { --surface:#fff; --bg:#f7f7f8; --border:#e5e7eb; --border-strong:#d1d5db; --text-muted:#6b7280; --text:#16181d; --accent:#4f46e5; }
   html, body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none; }
@@ -566,6 +566,7 @@ function drawCylControl(M) {
     bovx.beginPath(); bovx.moveTo(x-c, y-s); bovx.lineTo(x+c, y+s); bovx.stroke();
     bovx.beginPath(); bovx.moveTo(...ends[0]); bovx.lineTo(...ends[1]); bovx.stroke();
     for (const [ex, ey] of ends) { bovx.beginPath(); bovx.arc(ex, ey, 4 + extra/2, 0, 7); bovx.fill(); }
+    bovx.beginPath(); bovx.arc(x, y, 5 + extra/2, 0, 7); bovx.fill();   // centre: moves the whole controller
   }
 }
 function slideAxis(d) {                                        // move the axis d along its normal, middle kept in the square; false if it hit a side
@@ -583,11 +584,18 @@ function cylHit(p) {                                           // 1 or -1: that 
   const reach = Math.hypot(ends[u >= 0 ? 0 : 1][0]-S.p0[0], ends[u >= 0 ? 0 : 1][1]-S.p0[1]), tol = coarse ? .08 : .05;
   return Math.abs(v) < tol && Math.abs(u) > tol && Math.abs(u) <= reach ? (u > 0 ? 1 : -1) : 0;   // the crossing itself drags the line
 }
+// the centre point carries the controller anywhere, along the line too (which leaves the picture as it was)
+function cylMid(p) {
+  const d = Math.hypot(p[0]-S.p0[0], p[1]-S.p0[1]);
+  return d < (coarse ? .11 : .07) && cylEnds().every(q => d <= Math.hypot(p[0]-q[0], p[1]-q[1]));
+}
 let cg = null;                                                 // grab data for the cylinder controller
 function cylDown(p) {
   const side = cylHit(p), n = cylN(), off = (p[0]-S.p0[0])*n[0] + (p[1]-S.p0[1])*n[1];
   btr = tracker();
-  if (side) {
+  if (cylMid(p)) {
+    stopGlide('p0'); bdrag = 'mid'; cg = [S.p0[0]-p[0], S.p0[1]-p[1]]; btr.add(...S.p0);
+  } else if (side) {
     stopGlide('p1');
     const a = Math.atan2(p[1]-S.p0[1], p[0]-S.p0[0]);
     bdrag = 'end'; cg = { da: S.ca - a, a: S.ca, dr: S.cr - Math.hypot(p[0]-S.p0[0], p[1]-S.p0[1]) };   // offsets: no jump on grabbing
@@ -600,7 +608,9 @@ function cylDown(p) {
   }
 }
 function cylMove(p) {
-  if (bdrag === 'end') {
+  if (bdrag === 'mid') {
+    S.p0 = p.map((t, i) => Math.min(1, Math.max(0, t + cg[i]))); S.p1 = cylP1(); btr.add(...S.p0);
+  } else if (bdrag === 'end') {
     const dx = p[0]-S.p0[0], dy = p[1]-S.p0[1], d = Math.hypot(dx, dy);
     if (d > 1e-4) cg.a = nearA(Math.atan2(dy, dx) + cg.da, cg.a);
     S.ca = cg.a; S.cr = clampR(d + cg.dr); S.p1 = cylP1(); btr.add(S.ca, S.cr);
@@ -612,7 +622,8 @@ function cylMove(p) {
 }
 function cylUp() {
   const [va, vb] = btr.vel();
-  if (bdrag === 'end') glide('p1', () => [S.ca, S.cr], (a, r) => { S.ca = a; S.cr = r; S.p1 = cylP1(); }, 'base', [va, vb], [CYL_RMIN, CYL_RMAX]);
+  if (bdrag === 'mid') glide('p0', () => S.p0, (x, y) => { S.p0 = [x, y]; S.p1 = cylP1(); }, 'base', [va, vb]);
+  else if (bdrag === 'end') glide('p1', () => [S.ca, S.cr], (a, r) => { S.ca = a; S.cr = r; S.p1 = cylP1(); }, 'base', [va, vb], [CYL_RMIN, CYL_RMAX]);
   else glide('p0', () => [0, 0], d => { if (!slideAxis(d)) { const g = gliders.get('p0'); g.vx = -g.vx; } }, 'base', [va, 0], [0, 0]);
 }
 let bdrag = null, btr = null, bA = 0;              // bA: handle angle, unwrapped while dragging
@@ -864,7 +875,7 @@ function artTip(e) {                             // main canvas: what's under th
 const baseTip = e => `${baseTipFor(e)}. Double-click to invert`;
 function baseTipFor(e) {                         // gradient window
   const p = blocal(e), near = q => Math.hypot(p[0]-q[0], p[1]-q[1]) < .06;
-  if (S.kind === 'cyl') return cylHit(p) ? 'Turn the cylinder or change its width: drag, or throw' : 'Slide the cylinder sideways: drag, or throw';
+  if (S.kind === 'cyl') return cylMid(p) ? 'Move the controller: drag, or throw' : cylHit(p) ? 'Turn the cylinder or change its width: drag, or throw' : 'Slide the cylinder sideways: drag, or throw';
   if (near(S.p1) && !oneHandle(S.kind)) return { shiny:'Light direction: drag, or throw to spin it' }[S.kind];
   if (near(S.p0)) return S.kind === 'shiny' ? 'Tip of the cone: drag, or throw to let it glide' : S.kind === 'pyr' ? 'Apex of the pyramid: drag, or throw to let it glide' : 'Center: drag, or throw to let it glide';
   return 'Click to move the center here';
@@ -935,7 +946,7 @@ function toast(msg) {
   document.body.appendChild(t); setTimeout(() => t.remove(), 1400);
 }
 async function copyState() {
-  const text = `Square Squash state (${new Date().toLocaleString()}):\n${JSON.stringify(collectState())}`;
+  const text = `Square Squash state (${new Date().toLocaleString()}):\n${JSON.stringify({ ...collectState(), palette: tray?.items?.() })}`;
   try { await navigator.clipboard.writeText(text); toast('State copied to clipboard'); }
   catch { prompt('Copy this state:', text); }
 }
@@ -945,16 +956,19 @@ addEventListener('keydown', e => {
 // ---- saved + preset tray (the kit's, as in 4DLO): presets, plus every picture saved or loaded ----
 function thumbnail() {
   const k = document.createElement('canvas'); k.width = k.height = 96;
-  k.getContext('2d').drawImage(art, 0, 0, 96, 96);
+  const c = k.getContext('2d'); c.drawImage(art, 0, 0, 96, 96);
+  const im = c.getImageData(0, 0, 96, 96), d = im.data;       // lift the dark tones: at icon size the pictures read as mostly black
+  for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) d[i+j] = 255*Math.pow(d[i+j]/255, .45);
+  c.putImageData(im, 0, 0);
   return k.toDataURL('image/jpeg', .85);
 }
 const keepSaved = () => tray?.add(collectState(), thumbnail());
 const PRESETS = [
   ['Tunnel', { rule:'tunnel', kind:'radial', color:2, depth:12, p0:[.5,.5] }],
-  ['Fan', { rule:'fan', kind:'pyr', color:6, depth:5, p0:[.4,.4] }],
+  ['Fan', { rule:'fan', kind:'pyr', color:5, depth:5, p0:[.4,.4] }],
   ['2 \u00d7 2', { rule:'grid', kind:'shiny', color:7, depth:3, p0:[.5,.5], p1:[.2,.2] }],
 ];
-const tray = cgsUI.savedTray?.({ el:'#presets', key:'square-squash-saved', noun:'picture', onChange:() => fitPanel(),
+const tray = cgsUI.savedTray?.({ el:'#presets', key:'square-squash-saved', noun:'picture', stockVersion:2, onChange:() => fitPanel(),
   apply: st => { applyState(st); record(); },
   stock: PRESETS.map(([name, p]) => ({ name, make() {
     const keep = collectState();
