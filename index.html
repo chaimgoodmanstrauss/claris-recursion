@@ -209,6 +209,7 @@ function invBilinear(px,py, q) {                 // (px,py) -> (u,v) in RU,RV, o
   }
   RU = u; RV = v; return true;
 }
+const inQuad = (px,py, a,b,c,d) => invBilinear(px,py, { ax: a.x, ay: a.y, ex: b.x-a.x, ey: b.y-a.y, fx: d.x-a.x, fy: d.y-a.y, gx: a.x-b.x+c.x-d.x, gy: a.y-b.y+c.y-d.y });   // hit test from four corners
 function homInverse(a,b,c,d) {                   // inverse of the projective map unit square -> quad (a,b,c,d) as a 3x3 row-major array
   const sx = a.x-b.x+c.x-d.x, sy = a.y-b.y+c.y-d.y;
   let g = 0, h = 0;
@@ -441,7 +442,7 @@ function updateHover(e) {
   if (e && e.pointerType === 'mouse' && !drag) {
     const [x, y] = local(e); let near = false;
     V.forEach(v => { if (v.c !== 'fixed' && Math.hypot(v.x-x, v.y-y) < HR/px) near = true; });
-    if (!near) h = Q.findIndex(q => { const [a,b,c,d] = q.v.map(k => V[k]); return invBilinear(x, y, a,b,c,d); });
+    if (!near) h = Q.findIndex(q => { const [a,b,c,d] = q.v.map(k => V[k]); return inQuad(x, y, a,b,c,d); });
   }
   const m = !!(e && (e.shiftKey || e.altKey));
   if (h !== hoverQ || m !== hoverMirror) { hoverQ = h; hoverMirror = m; drawOverlay(); }
@@ -515,7 +516,7 @@ ov.addEventListener('pointermove', e => {
 });
 const endDrag = () => {
   if (drag && !drag.moved && S.mesh && !drag.revealOnly) {            // click in a quad: rotate its copy 90°, shift/alt-click: mirror
-    const q = Q.find(q => { const [a,b,c,d] = q.v.map(k => V[k]); return invBilinear(drag.x, drag.y, a,b,c,d); });
+    const q = Q.find(q => { const [a,b,c,d] = q.v.map(k => V[k]); return inQuad(drag.x, drag.y, a,b,c,d); });
     if (q) { if (drag.shift) q.flip = !q.flip; else q.rot = (q.rot+1) % 4; schedule(); }
   } else if (drag && drag.v >= 0 && drag.moved) {
     const i = drag.v, v = V[i], [vx, vy] = drag.tr.vel();
@@ -869,7 +870,7 @@ function artTip(e) {                             // main canvas: what's under th
   const [x, y] = local(e);
   const v = V.find(v => v.c !== 'fixed' && Math.hypot(v.x-x, v.y-y) < HR/px);
   if (v) return v.c === 'free' ? 'Drag this point, or throw it to let it glide' : 'Drag along the edge, or throw it to let it glide';
-  return Q.some(q => { const [a,b,c,d] = q.v.map(k => V[k]); return invBilinear(x, y, a,b,c,d); })
+  return Q.some(q => { const [a,b,c,d] = q.v.map(k => V[k]); return inQuad(x, y, a,b,c,d); })
     ? 'Click to rotate this copy, shift-click to mirror it' : null;
 }
 const baseTip = e => `${baseTipFor(e)}. Double-click to invert`;
@@ -984,5 +985,6 @@ record();                                        // the opening state is the fir
 glide('p0', () => S.p0, (x, y) => { S.p0 = [x, y]; }, 'base', [-0.06, 0.045], null, 0.5);
 </script>
 <script src="https://chaimgoodmanstrauss.com/gallery-button.js" data-in="h1" data-in-max="700" defer></script>
+<script src="https://chaimgoodmanstrauss.com/cgs-visit.js" data-app="square-squash" defer></script>
 </body>
 </html>
